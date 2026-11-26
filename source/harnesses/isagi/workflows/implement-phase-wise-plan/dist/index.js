@@ -1089,7 +1089,7 @@ var implementerUiHeavy = {
 var implementerProseHeavy = {
   kind: "prose-heavy",
   harness: "codex",
-  model: "gpt-6.1-sol",
+  model: "gpt-6.2-sol",
   effort: "medium"
 };
 var headlessJudgment = {
@@ -1434,7 +1434,7 @@ var fixer = {
 };
 var reviewer = {
   harness: "codex",
-  model: "gpt-6.1-sol",
+  model: "gpt-6.2-sol",
   effort: "high"
 };
 var routingJudgment = {

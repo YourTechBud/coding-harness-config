@@ -1815,7 +1815,7 @@ var implementerUiHeavy = {
 var implementerProseHeavy = {
   kind: "prose-heavy",
   harness: "codex",
-  model: "gpt-6.1-sol",
+  model: "gpt-6.2-sol",
   effort: "medium"
 };
 var headlessJudgment = {
@@ -2160,7 +2160,7 @@ var fixer = {
 };
 var reviewer = {
   harness: "codex",
-  model: "gpt-6.1-sol",
+  model: "gpt-6.2-sol",
   effort: "high"
 };
 var routingJudgment = {
@@ -3648,7 +3648,7 @@ var writer = {
 };
 var reviewer2 = {
   harness: "codex",
-  model: "gpt-6.1-sol",
+  model: "gpt-6.2-sol",
   effort: "medium"
 };
 var writerJudgment = {
@@ -3819,7 +3819,7 @@ var AnalyzeCurrentStateGraph = createReviewedArtifactGraph({
 // ../design-architecture/src/constants.ts
 var reviewer3 = {
   harness: "codex",
-  model: "gpt-6.1-sol",
+  model: "gpt-6.2-sol",
   effort: "high"
 };
 var writer2 = {
@@ -4011,7 +4011,7 @@ var writer3 = {
 };
 var reviewer4 = {
   harness: "codex",
-  model: "gpt-6.1-sol",
+  model: "gpt-6.2-sol",
   effort: "high"
 };
 var writerJudgment3 = {
@@ -5131,7 +5131,7 @@ function g7(e) {
 // ../design-curriculum/src/constants.ts
 var curriculumDesigner = {
   harness: "codex",
-  model: "gpt-6.1-sol",
+  model: "gpt-6.2-sol",
   effort: "high"
 };
 

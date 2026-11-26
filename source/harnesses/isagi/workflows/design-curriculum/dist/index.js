@@ -349,7 +349,7 @@ async function failStep(ctx, feedback, diagnostic) {
 // src/constants.ts
 var curriculumDesigner = {
   harness: "codex",
-  model: "gpt-6.1-sol",
+  model: "gpt-6.2-sol",
   effort: "high"
 };
 

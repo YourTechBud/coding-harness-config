@@ -16,8 +16,8 @@ Treat the established decisions as the source of truth. Resolve details from the
 ## Guidance
 
 Before writing, read the current versions of these guides completely:
-- Fable 5.1: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1
-- GPT 6: https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6-astra
+- Fable 5.2: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2
+- GPT 6.2: https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra
 
 Follow the applicable repository and harness instructions when they define the canonical source format, supported metadata, invocation policy, resource layout, or validation command.
 
