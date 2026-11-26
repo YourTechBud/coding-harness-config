@@ -64,7 +64,7 @@ Structure: a `README.md` entry point with a reading order, a principles doc, a h
 The `perform-code-review` skill reviews changes against the ADRs and this guidance. Its output is context for deciding with the user how much of it the guidance should reflect:
 
 - **Severity findings:** `Blocker`, `Concern`, and `Nit`, each a defect handled per the ladder above.
-- **ADR Conformance:** a section of its own, ranked above the lenses. A violation of an accepted ADR is a Blocker; a deliberate departure that leaves the ADR unamended is a Concern that the user resolves by dropping the departure or updating the ADR.
+- **ADR Conformance:** a section of its own, ranked above the lenses. A violation of an accepted ADR is a Blocker; a deliberate departure that leaves the ADR unamended is a Concern, resolved by dropping the departure or updating the ADR.
 - **Architectural Reflection (Step-Back):** a channel outside the ladder, proposing that a simpler mental model or solution shape would serve the goal better. It is weighed against the original plan rather than applied as a fix, and never triggers a re-review. When it lands beyond the change's scope or in tension with the plan, the consuming agent stops and surfaces it to the user.
 
 ## Writing

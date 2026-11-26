@@ -1521,8 +1521,9 @@ function reviewRoutingPrompt(input) {
 
 Classify the reviewer's latest complete response into exactly one outgoing workflow edge. Map the response itself, not the workflow stage you expect the reviewer to be in. Agents may skip ahead, repeat work, or surface a decision earlier than expected; every outcome below is valid on every invocation.
 
-Reviewer response:
+<reviewer_response>
 ${input.review}
+</reviewer_response>
 
 Return exactly one JSON object with exactly this field:
 {"outcome":"continue"}
@@ -1596,38 +1597,59 @@ var routingJudgment = {
 };
 
 // ../perform-code-review/src/prompts.ts
-function reviewToFixerPrompt(review) {
-  return `Heres the feedback from the reviewer:
+var FOREGROUND = "Run tasks and shell commands in the foreground, not in the background.";
+function initialReviewerPrompt(context) {
+  return `You are the reviewer in an Isagi code review workflow, working unattended. The workflow forwards your review to an implementer, who fixes findings or pushes back and replies to you. You decide when the loop ends, and the human sees your review only when you escalate.
 
+<review_request>
+${context}
+</review_request>
+
+${FOREGROUND}`;
+}
+function reviewToFixerPrompt(review, final) {
+  const ending = final ? "This is the final turn: only Nits remain and no re-review follows. Report what you applied and what you left untouched." : "Report what you fixed, what you pushed back on and why, and any questions for the reviewer. The workflow sends your response to the reviewer, so put every question in it.";
+  return `You are the implementer in an Isagi code review workflow, working unattended. The workflow sends your response to the reviewer, who verifies your fixes, adjudicates your pushback, and decides when the loop ends. Your channel is pushback to the reviewer: only the reviewer escalates to the human.
+
+<review>
 ${review}
+</review>
 
-How to interpret and act on this review:
-- **Blocker**: fix before returning to me.
-- **Concern**: fix directly when the resolution is clear. Surface it to me instead when it requires a design-level tradeoff or conflicts with the direction Ive stated.
-- **Nit**: terminal. Apply only if trivial and safe; otherwise list them back to me untouched.
-- Never silently dismiss a Blocker or Concern \u2014 dismissing either one requires my explicit acknowledgement.
-- **Architectural Reflection**, if present, is a proposal, not a finding to fix. Treat it as a decision: if it is in scope and clearly aligned with our plan, you may adopt it as a deliberate "yes, this fits" call \u2014 never a reflex patch. If it is beyond the original scope, structural, or in tension with the plan, stop and bring me in with two paths: re-architect now, or ship the current fixes and capture it as a follow-up. You estimate nothing here \u2014 the reviewer estimated the blast radius; I own the plan and intent judgment.
-- Evaluate every finding on its merits before acting. Anything that reads as overbearing, over-engineered, or beyond our actual scope and use case: do not implement it \u2014 flag it to me with your reasoning instead.
-- Don't use the ask user question tool.
-- Don't run tasks or shell commands in the background. You can run them in the foreground.`;
+- **Blocker:** fix it.
+- **Concern:** fix it when the resolution is clear. When it needs a design-level tradeoff or conflicts with the direction you were given, push back with your reasoning and recommendation instead.
+- **Nit:** apply it only when trivial and safe; otherwise list it back untouched.
+- **Architectural Reflection:** a proposal, not a finding. Adopt it only as a deliberate call when it is in scope and clearly fits the plan. When it is beyond scope, structural, or in tension with the plan, push back and recommend capturing it as a follow-up.
+- Weigh every finding on its merits, and push back with your reasoning on anything overbearing, over-engineered, or beyond the actual scope instead of implementing it. A Blocker or Concern closes only when you fix it or the reviewer withdraws it.
+
+${ending}
+
+${FOREGROUND}`;
 }
 function fixerToReviewerPrompt(fixerResponse) {
-  return `Heres the implementers response to your review:
+  return `The implementer has responded to your review:
 
+<implementer_response>
 ${fixerResponse}
+</implementer_response>
 
-Now run a re-review round:
-1. **Verify the fixes.** For every finding the implementer claims to have addressed, read the current code and confirm the fix is real and complete. Do not trust the summary.
-2. **Adjudicate the pushbacks.** Where the implementer declined or deferred a finding, weigh the reasoning. Withdraw the finding if the reasoning holds, or hold it if it doesnt. Never silently drop a Blocker or Concern.
-3. **Review again.** Do a full pass over the current change set at the same standard as your original review. The fixes are new code; anything you missed earlier is fair game. Zero new findings is a valid outcome \u2014 do not pad.
+Run a re-review round:
+
+1. **Verify the fixes.** For every finding the implementer claims to have addressed, read the current code and confirm the fix is real and complete rather than trusting the summary.
+2. **Adjudicate the pushback.** Where the implementer declined or deferred a finding, weigh the reasoning: withdraw the finding when it holds, and hold it when it does not. A Blocker or Concern stays open until it is fixed or withdrawn.
+3. **Review again.** Do a full pass over the current change set at the same standard as your original review. The fixes are new code, so anything missed earlier is fair game. Zero new findings is a valid outcome.
 
 Report in your usual output format, adding a fix-verification result per prior finding (verified / incomplete / not done) and your adjudication per pushback (withdrawn / held).
 
-Always complete the Human Escalation section. No escalation is valid and expected unless you and the implementer have reached a fundamental impasse. A held finding is not itself an escalation: continue the review loop when another exchange could clarify or resolve it. When escalation is necessary, briefly state the disagreement, both positions, and the decision needed from the human.
+You have final authority on when this loop ends. When every Blocker and Concern is verified fixed or withdrawn, none is held, and nothing new beyond Nits emerged, end your response with the exact line **No re-review needed.** and state that the review loop is complete. Reserve that phrase for this situation so it stays a reliable signal that the loop is closed. Otherwise, end with exactly what must happen before the next round.
 
-You have final authority on when this loop ends. If all Blockers and Concerns are verified fixed or withdrawn \u2014 none open, none held \u2014 and nothing new beyond Nits emerged, end your response with the exact line **No re-review needed.** and state plainly that the review loop is complete. Never use that phrase in any other situation, so it stays a reliable signal that the loop is closed. Otherwise, end with exactly what must happen before the next round.
+${FOREGROUND}`;
+}
+function restateReviewPrompt() {
+  return `The human has responded to your escalation in this conversation and continued the workflow. Give the implementer your complete review with every decision from that discussion incorporated, in your usual output format. If you escalated before reviewing, perform the review now.
 
-Don't run tasks or shell commands in the background. You can run them in the foreground.`;
+The implementer has not seen this conversation, so the review must stand on its own: record each decision the human settled as binding, update or drop the findings those decisions resolve, and keep every other finding in full. Escalate again only what the human left unresolved.
+
+${FOREGROUND}`;
 }
 
 // ../perform-code-review/src/graphs/fix-round.ts
@@ -1650,7 +1672,7 @@ var FixRoundGraph = m4({
       parameters: (state) => ({
         label: "Fixer",
         session: state.fixer === null ? { kind: "spawn", ...fixer } : { kind: "existing", ...state.fixer },
-        prompt: reviewToFixerPrompt(state.review),
+        prompt: reviewToFixerPrompt(state.review, !state.readResponse),
         feedback: { phase: "Fixing review findings" }
       }),
       onResult: (_state, turn) => ({ turn, fixer: turn.agent })
@@ -1701,7 +1723,7 @@ var ReviewRoundGraph = m4({
         label: "Reviewer",
         session: { kind: "spawn", ...reviewer },
         modifiers: [{ kind: "skill", name: "perform-code-review" }],
-        prompt: state.context,
+        prompt: initialReviewerPrompt(state.context),
         feedback: { phase: "Starting reviewer" }
       } : {
         label: "Reviewer",
@@ -1731,22 +1753,19 @@ var ReviewRoundGraph = m4({
       await ctx.log("warning", state.fixerResponse === null ? "Reviewer raised a human escalation before the first fixer turn; waiting for user resolution." : `Reviewer raised a human escalation in review round ${state.reviewRound}; waiting for user resolution.`);
       return _4({ wait: y4.userContinue() });
     }, { title: "Wait for the human decision" }),
-    readResolvedReview: l4(async (ctx, state) => {
-      const review = await readLatestTurn(ctx, must3(state.reviewer, "reviewer").agentSessionId, "reviewer");
-      await ctx.log("info", state.fixerResponse === null ? "User continued after the initial disagreement; sending the reviewer session's latest complete turn to the fixer." : `User continued review round ${state.reviewRound}; sending the reviewer session's latest complete turn to the fixer.`);
-      return g4({ update: { review, route: "continue" } });
-    }, { title: "Read the reviewer's latest turn" })
+    restateReview: agentTurn({
+      title: "Restate the review with your decision",
+      parameters: (state) => ({
+        label: "Reviewer",
+        session: { kind: "existing", ...must3(state.reviewer, "reviewer") },
+        prompt: restateReviewPrompt(),
+        feedback: { phase: "Restating the review" }
+      }),
+      onResult: (_state, turn) => ({ turn, reviewer: turn.agent, review: null, route: null })
+    })
   },
   edges: {
-    afterAskReviewer: f4({
-      from: "askReviewer",
-      to: ["readReview", "failed"],
-      choose: (state) => {
-        const turn = must3(state.turn, "reviewer turn");
-        if (turn.outcome === "interrupted") return { to: "failed", update: { failure: { message: "Reviewer turn failed", diagnostic: `Reviewer turn failed: ${turn.reason}` } } };
-        return { to: "readReview" };
-      }
-    }),
+    afterAskReviewer: f4({ from: "askReviewer", to: ["readReview", "failed"], choose: afterReviewerTurn }),
     afterReadReview: f4({ from: "readReview", to: ["routeReview"], choose: () => ({ to: "routeReview" }) }),
     afterRouteReview: f4({
       from: "routeReview",
@@ -1758,13 +1777,13 @@ var ReviewRoundGraph = m4({
     }),
     afterAwaitHumanDecision: f4({
       from: "awaitHumanDecision",
-      to: ["readResolvedReview"],
+      to: ["restateReview"],
       choose: (_state, event) => {
         if (event.kind !== "user_continue") throw new Error(`The human-decision pause resumed with an unexpected ${event.kind} event.`);
-        return { to: "readResolvedReview" };
+        return { to: "restateReview" };
       }
     }),
-    afterReadResolvedReview: f4({ from: "readResolvedReview", to: ["reviewed"], choose: () => ({ to: "reviewed" }) })
+    afterRestateReview: f4({ from: "restateReview", to: ["readReview", "failed"], choose: afterReviewerTurn })
   },
   outcomes: {
     reviewed: p4({
@@ -1784,6 +1803,11 @@ var ReviewRoundGraph = m4({
     failed: p4({ kind: "failure", title: "Review failed", output: (state) => ({ outcome: "failed", failure: must3(state.failure, "failure") }) })
   }
 });
+function afterReviewerTurn(state) {
+  const turn = must3(state.turn, "reviewer turn");
+  if (turn.outcome === "interrupted") return { to: "failed", update: { failure: { message: "Reviewer turn failed", diagnostic: `Reviewer turn failed: ${turn.reason}` } } };
+  return { to: "readReview" };
+}
 
 // ../perform-code-review/src/graph.ts
 var CodeReviewGraph = m4({

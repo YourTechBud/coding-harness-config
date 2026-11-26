@@ -11,7 +11,7 @@ Review a change set against the repository's architecture decision records (ADRs
 
 Read three things from the request:
 
-- **Scope:** the changes to inspect, such as the working tree, a branch diff, a commit range, or a list of files. Without a stated scope, review working tree changes relative to `HEAD`, including staged, unstaged, and untracked files. When a stated scope is too ambiguous to act on, ask.
+- **Scope:** the changes to inspect, such as the working tree, a branch diff, a commit range, or a list of files. Without a stated scope, review working tree changes relative to `HEAD`, including staged, unstaged, and untracked files. When a stated scope is too ambiguous to act on, raise it under `Human Escalation` instead of reviewing.
 - **Goal:** the intended product, user, or engineering outcome, stated directly or by reference to a document such as a phase of a plan. When the goal is referenced, read that portion as the goal, together with any accompanying decision log, so deviations already adjudicated there are respected.
 - **Context:** optional constraints, intentional tradeoffs, declared deviations, or areas of extra focus.
 
@@ -21,7 +21,7 @@ Context refines the review within the repository's standards. When context tries
 
 ## Standards
 
-The repository's agent instructions, such as `AGENTS.md` or `CLAUDE.md`, say where its engineering guidance and ADRs live. Where they are silent, look in the conventional locations: `docs/engineering-guidance/` and `docs/adrs/`. When the guidance or the ADRs cannot be found, report which is missing and that its location needs to be provided, and leave the review for when it is.
+The repository's agent instructions, such as `AGENTS.md` or `CLAUDE.md`, say where its engineering guidance and ADRs live. Where they are silent, look in the conventional locations: `docs/engineering-guidance/` and `docs/adrs/`. When no guidance can be found, review against the goal and the code-health floors alone. When no ADRs can be found, treat the repository as having none. Note either absence under review limits.
 
 **ADRs are binding decisions.** Read the ADR index, then every ADR relevant to the scoped changes, using the index's relevance hints where it has them. Apply the repository's status conventions: accepted decisions are the standard, while proposed, superseded, and rejected records are context, and a superseded record points to its replacement. Where an accepted ADR conflicts with the guidance or with the code-health floors below, the ADR wins.
 
@@ -36,7 +36,7 @@ Anchor the review in the scoped changes, then read as far outward as needed (sur
 Check the changes against each relevant accepted ADR for two kinds of finding:
 
 - **Violation:** the change contradicts an accepted ADR, and neither the goal nor the context declares the departure deliberate. This is a Blocker.
-- **Silent supersession:** the goal or context shows the change deliberately departs from an accepted ADR, but the ADR was neither amended nor superseded, so the record and the code now disagree. This is a Concern. Whether to drop the departure or update the ADR is the user's decision, so present both options.
+- **Silent supersession:** the goal or context shows the change deliberately departs from an accepted ADR, but the ADR was neither amended nor superseded, so the record and the code now disagree. This is a Concern. Present both resolutions: drop the departure, or amend or supersede the ADR.
 
 When an ADR records direction rather than implemented state, existing code that does not yet conform becomes a finding only where the change touches it. A problem that breaks an accepted ADR is reported in ADR Conformance alone, even when it also fits a lens or a code-health floor.
 
@@ -76,7 +76,7 @@ When you genuinely see a simpler shape, add an `Architectural Reflection` next, 
 Then give `Findings by Section`, with every section present even when empty (`No findings.`) so coverage stays auditable:
 
 1. `Goal Alignment`: what the change delivers. When no goal was supplied, its entire content is `No goal supplied.` Otherwise it holds parts of the goal that are missing or partially delivered, behavior or contract changes the goal did not ask for (behavior-neutral cleanup excepted), and parts that implement the goal wrongly.
-2. `ADR Conformance`: violations and silent supersessions of accepted ADRs.
+2. `ADR Conformance`: violations and silent supersessions of accepted ADRs. When the repository has no ADRs, its entire content is `No ADRs found.`
 3. One section per applied lens: how the change is built, judged against that lens.
 4. `Code Health`: how the change is built, judged against floors A to E.
 
@@ -88,7 +88,12 @@ Each finding lives in exactly one section, chosen by its primary failure: a fail
 - the ADR, lens or guidance principle, code-health floor, or part of the goal it is judged against
 - a suggested direction for the fix where it adds signal, as a starting point rather than a prescription; obvious fixes need none, and re-architecture-scale fixes belong in an Architectural Reflection
 
-After the findings, always include a `Human Escalation` section. Its entire content is `No escalation.` unless you and an implementer have reached a fundamental impasse after you have weighed their pushback. A held finding is not itself an escalation: continue the review loop while another exchange could clarify or resolve it. When escalation is necessary, briefly state the disagreement, both positions, and the decision needed from the human.
+After the findings, always include a `Human Escalation` section. Its entire content is `No escalation.` unless one of these holds:
+
+- The scope is too ambiguous to act on. Escalate before reviewing, and state what needs clarifying.
+- You and the implementer have reached a fundamental impasse after you have weighed their pushback. A held finding is not itself an impasse: continue the review loop while another exchange could clarify or resolve it. State the disagreement, both positions, and the decision needed from the human.
+
+When escalating, begin the section with `Escalation required:`.
 
 Optionally follow with short `What looks good` and `Residual Risks / Review Limits` sections when they carry meaningful content.
 

@@ -49,7 +49,7 @@ export const FixRoundGraph = createGraph<State, {}, FixRoundParameters, FixRound
       parameters: (state) => ({
         label: 'Fixer',
         session: state.fixer === null ? { kind: 'spawn', ...fixer } : { kind: 'existing', ...state.fixer },
-        prompt: reviewToFixerPrompt(state.review),
+        prompt: reviewToFixerPrompt(state.review, !state.readResponse),
         feedback: { phase: 'Fixing review findings' },
       }),
       onResult: (_state, turn) => ({ turn, fixer: turn.agent }),

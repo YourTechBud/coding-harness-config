@@ -13,7 +13,7 @@ import { agentTurn, type AgentPane, type AgentTurnOutput, type JudgmentOutput, t
 
 import { reviewer, routingJudgment } from '../constants.js';
 import { reviewRoutingPrompt, type ReviewRoute } from '../judgments.js';
-import { fixerToReviewerPrompt } from '../prompts.js';
+import { fixerToReviewerPrompt, initialReviewerPrompt, restateReviewPrompt } from '../prompts.js';
 import { ReviewRoutingGraph, must, readLatestTurn, type Failed, type Failure } from './common.js';
 
 export type ReviewRoundParameters = {
@@ -46,7 +46,7 @@ type State = ReviewRoundParameters & {
 
 // One review turn: the reviewer reviews (or re-reviews the fixer's response), and the routing
 // judgment decides whether the loop closes, the fixer works, or the user resolves an escalation. After
-// an escalation the reviewer's latest turn goes to the fixer without another judgment.
+// an escalation the reviewer restates its complete review, which is routed like any other.
 export const ReviewRoundGraph = createGraph<State, {}, ReviewRoundParameters, ReviewRoundOutput>({
   key: 'CodeReviewRound',
   title: 'Review round',
@@ -71,7 +71,7 @@ export const ReviewRoundGraph = createGraph<State, {}, ReviewRoundParameters, Re
             label: 'Reviewer',
             session: { kind: 'spawn', ...reviewer },
             modifiers: [{ kind: 'skill', name: 'perform-code-review' }],
-            prompt: state.context,
+            prompt: initialReviewerPrompt(state.context),
             feedback: { phase: 'Starting reviewer' },
           }
         : {
@@ -108,24 +108,19 @@ export const ReviewRoundGraph = createGraph<State, {}, ReviewRoundParameters, Re
       return suspend({ wait: wait.userContinue() });
     }, { title: 'Wait for the human decision' }),
 
-    readResolvedReview: operation<State, State>(async (ctx, state) => {
-      const review = await readLatestTurn(ctx, must(state.reviewer, 'reviewer').agentSessionId, 'reviewer');
-      await ctx.log('info', state.fixerResponse === null
-        ? "User continued after the initial disagreement; sending the reviewer session's latest complete turn to the fixer."
-        : `User continued review round ${state.reviewRound}; sending the reviewer session's latest complete turn to the fixer.`);
-      return complete({ update: { review, route: 'continue' } });
-    }, { title: "Read the reviewer's latest turn" }),
+    restateReview: agentTurn<State, State>({
+      title: 'Restate the review with your decision',
+      parameters: (state) => ({
+        label: 'Reviewer',
+        session: { kind: 'existing', ...must(state.reviewer, 'reviewer') },
+        prompt: restateReviewPrompt(),
+        feedback: { phase: 'Restating the review' },
+      }),
+      onResult: (_state, turn) => ({ turn, reviewer: turn.agent, review: null, route: null }),
+    }),
   },
   edges: {
-    afterAskReviewer: edge<State, State>({
-      from: 'askReviewer',
-      to: ['readReview', 'failed'],
-      choose: (state) => {
-        const turn = must(state.turn, 'reviewer turn');
-        if (turn.outcome === 'interrupted') return { to: 'failed', update: { failure: { message: 'Reviewer turn failed', diagnostic: `Reviewer turn failed: ${turn.reason}` } } };
-        return { to: 'readReview' };
-      },
-    }),
+    afterAskReviewer: edge<State, State>({ from: 'askReviewer', to: ['readReview', 'failed'], choose: afterReviewerTurn }),
     afterReadReview: edge<State, State>({ from: 'readReview', to: ['routeReview'], choose: () => ({ to: 'routeReview' }) }),
     afterRouteReview: edge<State, State>({
       from: 'routeReview',
@@ -137,13 +132,13 @@ export const ReviewRoundGraph = createGraph<State, {}, ReviewRoundParameters, Re
     }),
     afterAwaitHumanDecision: edge<State, State>({
       from: 'awaitHumanDecision',
-      to: ['readResolvedReview'],
+      to: ['restateReview'],
       choose: (_state, event) => {
         if (event.kind !== 'user_continue') throw new Error(`The human-decision pause resumed with an unexpected ${event.kind} event.`);
-        return { to: 'readResolvedReview' };
+        return { to: 'restateReview' };
       },
     }),
-    afterReadResolvedReview: edge<State, State>({ from: 'readResolvedReview', to: ['reviewed'], choose: () => ({ to: 'reviewed' }) }),
+    afterRestateReview: edge<State, State>({ from: 'restateReview', to: ['readReview', 'failed'], choose: afterReviewerTurn }),
   },
   outcomes: {
     reviewed: outcome({
@@ -163,3 +158,9 @@ export const ReviewRoundGraph = createGraph<State, {}, ReviewRoundParameters, Re
     failed: outcome({ kind: 'failure', title: 'Review failed', output: (state) => ({ outcome: 'failed', failure: must(state.failure, 'failure') }) }),
   },
 });
+
+function afterReviewerTurn(state: State): { readonly to: 'readReview' } | { readonly to: 'failed'; readonly update: Partial<State> } {
+  const turn = must(state.turn, 'reviewer turn');
+  if (turn.outcome === 'interrupted') return { to: 'failed', update: { failure: { message: 'Reviewer turn failed', diagnostic: `Reviewer turn failed: ${turn.reason}` } } };
+  return { to: 'readReview' };
+}

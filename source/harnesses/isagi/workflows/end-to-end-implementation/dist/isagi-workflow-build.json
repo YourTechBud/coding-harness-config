@@ -14,11 +14,11 @@
   },
   "artifact": {
     "entry": "dist/index.js",
-    "sha256": "805c152ff31b17aae6b4feb713f7706f7075fd29b47a9684bee35efbf529a275"
+    "sha256": "c01394226a895898f2a067b35af9b308644afc50a668f6ade7c0ce21d75afae8"
   },
   "structure": {
     "descriptorVersion": 2,
-    "sha256": "69e15966f0b1a8e48dfb470429543d913e859ca7ce44f1a935c2726f4571ef58",
+    "sha256": "f9345e983d5af45691f2f29bf251822fbb9741ef3231dde5ae0b96bb3443e65c",
     "rootGraphKey": "EndToEndImplementation",
     "graphCount": 48
   }

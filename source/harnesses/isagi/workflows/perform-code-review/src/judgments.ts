@@ -38,8 +38,9 @@ export function reviewRoutingPrompt(input: { readonly review: string }): string 
 
 Classify the reviewer's latest complete response into exactly one outgoing workflow edge. Map the response itself, not the workflow stage you expect the reviewer to be in. Agents may skip ahead, repeat work, or surface a decision earlier than expected; every outcome below is valid on every invocation.
 
-Reviewer response:
+<reviewer_response>
 ${input.review}
+</reviewer_response>
 
 Return exactly one JSON object with exactly this field:
 {"outcome":"continue"}

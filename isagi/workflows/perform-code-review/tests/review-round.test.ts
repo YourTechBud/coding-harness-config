@@ -6,6 +6,7 @@ import { agentTurnEnded, agentTurnInterrupted, assertDestinationsDeclared, judge
 
 import { reviewer, routingJudgment } from '../src/constants.js';
 import { ReviewRoundGraph, type ReviewRoundParameters } from '../src/graphs/review-round.js';
+import { initialReviewerPrompt } from '../src/prompts.js';
 import { agent, destination, message, workflowHarness } from './fixtures.js';
 
 const graph = ReviewRoundGraph;
@@ -21,11 +22,14 @@ async function reviewed(parameters: ReviewRoundParameters, review: string, route
 }
 
 test('spawns the reviewer with the skill modifier and the full context', () => {
+  const prompt = initialReviewerPrompt('Review scope and goal.');
+  assert.match(prompt, /^You are the reviewer in an Isagi code review workflow, working unattended\./);
+  assert.match(prompt, /<review_request>\nReview scope and goal\.\n<\/review_request>/);
   assert.deepEqual(subgraphParameters<AgentTurnParameters>(graph, 'askReviewer', graph.init(destination, initial)), {
     label: 'Reviewer',
     session: { kind: 'spawn', ...reviewer },
     modifiers: [{ kind: 'skill', name: 'perform-code-review' }],
-    prompt: 'Review scope and goal.',
+    prompt,
     feedback: { phase: 'Starting reviewer' },
   });
 });
@@ -33,11 +37,10 @@ test('spawns the reviewer with the skill modifier and the full context', () => {
 test('sends the fixer response verbatim inside the re-review template', () => {
   const turn = subgraphParameters<AgentTurnParameters>(graph, 'askReviewer', graph.init(destination, rereview));
   assert.deepEqual(turn.session, { kind: 'existing', agentSessionId: 11, paneId: 21 });
-  assert.match(turn.prompt ?? '', /^Heres the implementers response to your review:/);
-  assert.match(turn.prompt ?? '', /Fixed the lifecycle issue\. I declined the unrelated refactor\./);
-  assert.match(turn.prompt ?? '', /Now run a re-review round:/);
-  assert.match(turn.prompt ?? '', /No escalation is valid and expected unless you and the implementer have reached a fundamental impasse/);
-  assert.match(turn.prompt ?? '', /A held finding is not itself an escalation/);
+  assert.match(turn.prompt ?? '', /^The implementer has responded to your review:/);
+  assert.match(turn.prompt ?? '', /<implementer_response>\nFixed the lifecycle issue\. I declined the unrelated refactor\.\n<\/implementer_response>/);
+  assert.match(turn.prompt ?? '', /Run a re-review round:/);
+  assert.match(turn.prompt ?? '', /end your response with the exact line \*\*No re-review needed\.\*\*/);
   assert.deepEqual(turn.feedback, { phase: 'Re-reviewing fixes' });
 });
 
@@ -64,8 +67,8 @@ test('continue, final-fixer, and complete map to the fixer policy', async () => 
   }
 });
 
-test('an explicit early human escalation pauses, then sends the reviewer latest turn without another judgment', async () => {
-  const review = '## Human Escalation\n\nEscalation required: choose the persistence owner.';
+test('an explicit early human escalation pauses, then the reviewer restates its review and it is routed again', async () => {
+  const review = '## Human Escalation\n\nEscalation required: the scope names no branch.';
   const { harness, routed } = await reviewed(initial, review, 'human-decision');
   assert.equal(routed.to, 'awaitHumanDecision');
 
@@ -73,17 +76,33 @@ test('an explicit early human escalation pauses, then sends the reviewer latest 
   assert.equal(paused.result.type === 'suspend' ? paused.result.wait.kind : null, 'user_continue');
   assert.match(harness.feedback.at(-1)?.message ?? '', /human escalation/);
   assert.equal(harness.logs.at(-1)?.message, 'Reviewer raised a human escalation before the first fixer turn; waiting for user resolution.');
+  assert.equal(paused.to, 'restateReview');
 
-  harness.histories[11] = [message('assistant', review), message('user', 'The runtime owns it.'), message('assistant', 'Decision recorded. Apply the runtime-owned design.')];
-  const resolved = await visit(graph, 'readResolvedReview', harness.ctx, paused.state);
-  assert.equal(resolved.to, 'reviewed');
-  assert.deepEqual(graph.outcomes.reviewed!.output(resolved.state), {
+  const restate = subgraphParameters<AgentTurnParameters>(graph, 'restateReview', paused.state);
+  assert.deepEqual(restate.session, { kind: 'existing', agentSessionId: 11, paneId: 21 });
+  assert.match(restate.prompt ?? '', /^The human has responded to your escalation/);
+  assert.match(restate.prompt ?? '', /If you escalated before reviewing, perform the review now\./);
+  assert.deepEqual(restate.feedback, { phase: 'Restating the review' });
+
+  const restated = visitSubgraph(graph, 'restateReview', paused.state, agentTurnEnded(agent(11, 21)));
+  assert.equal(restated.to, 'readReview');
+  harness.histories[11] = [message('assistant', review), message('user', 'Review the feature branch.'), message('assistant', 'Discussed.'), message('user', 'restate'), message('assistant', 'Concern: the lifecycle owner is unclear.')];
+  const read = await visit(graph, 'readReview', harness.ctx, restated.state);
+  assert.equal(read.to, 'routeReview');
+  const routedAgain = visitSubgraph(graph, 'routeReview', read.state, judged('continue'));
+  assert.equal(routedAgain.to, 'reviewed');
+  assert.deepEqual(graph.outcomes.reviewed!.output(routedAgain.state), {
     outcome: 'reviewed',
     reviewer: agent(11, 21),
-    review: 'Decision recorded. Apply the runtime-owned design.',
+    review: 'Concern: the lifecycle owner is unclear.',
     verdict: 'fix',
     afterFixer: 'rereview',
   });
+});
+
+test('an interrupted restatement fails the review', () => {
+  const restated = visitSubgraph(graph, 'restateReview', { ...graph.init(destination, rereview), route: 'human-decision' }, agentTurnInterrupted(agent(11, 21), 'session_died'));
+  assert.equal(restated.to, 'failed');
 });
 
 test('a later escalation names its review round', async () => {

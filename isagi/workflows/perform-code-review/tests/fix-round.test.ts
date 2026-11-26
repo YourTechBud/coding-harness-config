@@ -14,10 +14,17 @@ const review = 'Concern: the lifecycle owner is unclear.';
 test('without a fixer session the workflow spawns its own fixer with the review template', () => {
   const turn = subgraphParameters<AgentTurnParameters>(graph, 'askFixer', graph.init(destination, { fixer: null, review, readResponse: true }));
   assert.deepEqual(turn.session, { kind: 'spawn', ...fixer });
-  assert.equal(turn.prompt?.startsWith('Heres the feedback from the reviewer:'), true);
-  assert.match(turn.prompt ?? '', /Concern: the lifecycle owner is unclear\./);
-  assert.match(turn.prompt ?? '', /Never silently dismiss a Blocker or Concern/);
+  assert.equal(turn.prompt?.startsWith('You are the implementer in an Isagi code review workflow, working unattended.'), true);
+  assert.match(turn.prompt ?? '', /<review>\nConcern: the lifecycle owner is unclear\.\n<\/review>/);
+  assert.match(turn.prompt ?? '', /only the reviewer escalates to the human/);
+  assert.match(turn.prompt ?? '', /put every question in it/);
+  assert.doesNotMatch(turn.prompt ?? '', /This is the final turn/);
   assert.deepEqual(turn.feedback, { phase: 'Fixing review findings' });
+});
+
+test('a final fixer turn is told that no re-review follows', () => {
+  const turn = subgraphParameters<AgentTurnParameters>(graph, 'askFixer', graph.init(destination, { fixer: agent(12, 22), review, readResponse: false }));
+  assert.match(turn.prompt ?? '', /This is the final turn: only Nits remain and no re-review follows\./);
 });
 
 test('a caller-supplied fixer session receives the review without a pane', () => {
