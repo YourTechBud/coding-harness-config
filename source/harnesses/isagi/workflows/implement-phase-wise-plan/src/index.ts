@@ -16,7 +16,7 @@ const autoCommitInput = {
 const autoReviewInput = {
   kind: "select" as const,
   key: "autoReview",
-  label: "Automatic engineering guidance review",
+  label: "Automatic code review",
   options: [
     { value: "yes", label: "Yes, review every completed phase" },
     { value: "no", label: "No, skip automatic review" },

@@ -109,7 +109,7 @@ export function renderWorkflowStatus(status: WorkflowStatus): WorkflowUiFeedback
       };
     case 'mock-human-completion': {
       const reviewInstruction = status.autoReview
-        ? ' After the completeness check, the workflow will run the engineering review.'
+        ? ' After the completeness check, the workflow will run the code review.'
         : ' Automatic review is disabled.';
       const commitInstruction = status.autoCommit
         ? ' Leave the changes uncommitted so the workflow can create the phase commit.'

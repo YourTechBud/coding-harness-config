@@ -592,7 +592,7 @@ Resolve it in the planner pane, then Continue. The latest planner response will 
         message: `Phase ${status.phase} of ${status.phaseCount} is awaiting required human verification. Complete the manual checks described by the implementer, then Continue to finish the phase.`
       };
     case "mock-human-completion": {
-      const reviewInstruction = status.autoReview ? " After the completeness check, the workflow will run the engineering review." : " Automatic review is disabled.";
+      const reviewInstruction = status.autoReview ? " After the completeness check, the workflow will run the code review." : " Automatic review is disabled.";
       const commitInstruction = status.autoCommit ? " Leave the changes uncommitted so the workflow can create the phase commit." : "";
       return {
         kind: "info",
@@ -1917,7 +1917,7 @@ ${text4}`;
   }).filter((entry) => entry.length > 0).join("\n\n");
 }
 
-// ../engineering-guidance-review-loop/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../perform-code-review/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i5(e) {
   return {
     isagiContract: 5,
@@ -2069,7 +2069,7 @@ var y5 = {
   }
 };
 
-// ../engineering-guidance-review-loop/src/judgments.ts
+// ../perform-code-review/src/judgments.ts
 function latestAssistantTurnText2(history) {
   let finalAssistantIndex = -1;
   for (let index = history.length - 1; index >= 0; index -= 1) {
@@ -2091,7 +2091,7 @@ function latestAssistantTurnText2(history) {
   return turn.length > 0 ? turn : null;
 }
 function reviewRoutingPrompt(input) {
-  return `You are an unattended routing judgment for an Isagi engineering-guidance review loop.
+  return `You are an unattended routing judgment for an Isagi code review loop.
 
 Classify the reviewer's latest complete response into exactly one outgoing workflow edge. Map the response itself, not the workflow stage you expect the reviewer to be in. Agents may skip ahead, repeat work, or surface a decision earlier than expected; every outcome below is valid on every invocation.
 
@@ -2136,9 +2136,9 @@ function extractJsonObject2(output) {
   return output.slice(first, last + 1);
 }
 
-// ../engineering-guidance-review-loop/src/graphs/common.ts
+// ../perform-code-review/src/graphs/common.ts
 var ReviewRoutingGraph = createJudgmentGraph({
-  key: "EngineeringGuidanceReviewRouting",
+  key: "CodeReviewRouting",
   title: "Route the review",
   parse: parseReviewRoute
 });
@@ -2148,11 +2148,11 @@ async function readLatestTurn(ctx, agentSessionId, role) {
   return failStep(ctx, { phase: "Review loop failed", message: `No ${role} response was found` }, `${role} session ${agentSessionId} has no complete assistant turn to inspect.`);
 }
 function must4(value, label) {
-  if (value === null) throw new Error(`Engineering guidance review state is missing its ${label}.`);
+  if (value === null) throw new Error(`Code review state is missing its ${label}.`);
   return value;
 }
 
-// ../engineering-guidance-review-loop/src/constants.ts
+// ../perform-code-review/src/constants.ts
 var fixer = {
   harness: "claude",
   model: "opus",
@@ -2169,7 +2169,7 @@ var routingJudgment = {
   effort: "medium"
 };
 
-// ../engineering-guidance-review-loop/src/prompts.ts
+// ../perform-code-review/src/prompts.ts
 function reviewToFixerPrompt(review) {
   return `Heres the feedback from the reviewer:
 
@@ -2204,9 +2204,9 @@ You have final authority on when this loop ends. If all Blockers and Concerns ar
 Don't run tasks or shell commands in the background. You can run them in the foreground.`;
 }
 
-// ../engineering-guidance-review-loop/src/graphs/fix-round.ts
+// ../perform-code-review/src/graphs/fix-round.ts
 var FixRoundGraph = m5({
-  key: "EngineeringGuidanceReviewFix",
+  key: "CodeReviewFix",
   title: "Fix round",
   init: (_destination, parameters) => ({ ...parameters, turn: null, response: null, failure: null }),
   state: {
@@ -2251,9 +2251,9 @@ var FixRoundGraph = m5({
   }
 });
 
-// ../engineering-guidance-review-loop/src/graphs/review-round.ts
+// ../perform-code-review/src/graphs/review-round.ts
 var ReviewRoundGraph = m5({
-  key: "EngineeringGuidanceReviewRound",
+  key: "CodeReviewRound",
   title: "Review round",
   label: (parameters) => parameters.reviewer === null ? "Initial review" : `Re-review round ${parameters.reviewRound}`,
   init: (_destination, parameters) => ({ ...parameters, turn: null, review: null, route: null, failure: null }),
@@ -2274,7 +2274,7 @@ var ReviewRoundGraph = m5({
       parameters: (state) => state.reviewer === null ? {
         label: "Reviewer",
         session: { kind: "spawn", ...reviewer },
-        modifiers: [{ kind: "command", name: "perform-engineering-guidance-review" }],
+        modifiers: [{ kind: "skill", name: "perform-code-review" }],
         prompt: state.context,
         feedback: { phase: "Starting reviewer" }
       } : {
@@ -2359,10 +2359,10 @@ var ReviewRoundGraph = m5({
   }
 });
 
-// ../engineering-guidance-review-loop/src/graph.ts
-var EngineeringGuidanceReviewGraph = m5({
-  key: "EngineeringGuidanceReview",
-  title: "Engineering guidance review loop",
+// ../perform-code-review/src/graph.ts
+var CodeReviewGraph = m5({
+  key: "CodeReview",
+  title: "Code review loop",
   init: (_destination, parameters) => ({
     context: parameters.context,
     reviewer: null,
@@ -2406,7 +2406,7 @@ var EngineeringGuidanceReviewGraph = m5({
       if (state.fixer?.paneId != null) await ctx.closePane(state.fixer.paneId);
       const reviewerPane = must4(state.reviewer, "reviewer").paneId;
       if (reviewerPane !== null) await ctx.closePane(reviewerPane);
-      await ctx.log("info", `Engineering guidance review loop completed after ${state.reviewRound} review rounds.`);
+      await ctx.log("info", `Code review loop completed after ${state.reviewRound} review rounds.`);
       return g5();
     }, { title: "Close the workflow panes" }),
     reportFailure: l5(async (ctx, state) => {
@@ -3082,7 +3082,7 @@ var PhaseGraph = m3({
       onResult: (_state, { output }) => output.outcome === "failed" ? { failure: output.failure } : { plannerExchange: output }
     }),
     review: u3({
-      graph: EngineeringGuidanceReviewGraph,
+      graph: CodeReviewGraph,
       title: "Review the phase",
       parameters: (state) => ({
         context: `The workflow is implementing phase ${state.phase.number} of the plan in ${state.entryPlanPath}. Review all the changes since HEAD.`,

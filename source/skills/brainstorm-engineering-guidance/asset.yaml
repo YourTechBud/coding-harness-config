@@ -1,0 +1,14 @@
+kind: skill
+frontmatter:
+  description: Brainstorm and write repository-specific engineering guidance, including UX, refactoring, observability, and review priorities. Invoke only when explicitly asked to work on engineering guidance.
+targets:
+  opencode: {}
+  pi:
+    frontmatter:
+      disable-model-invocation: true
+  claude:
+    frontmatter:
+      disable-model-invocation: true
+  codex:
+    policy:
+      allow_implicit_invocation: false

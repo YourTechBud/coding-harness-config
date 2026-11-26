@@ -1,0 +1,14 @@
+kind: skill
+frontmatter:
+  description: Review a change set against the repository's ADRs and engineering guidance and return findings by severity (Blocker, Concern, Nit). Invoke only when explicitly asked to perform a code review.
+targets:
+  opencode: {}
+  pi:
+    frontmatter:
+      disable-model-invocation: true
+  claude:
+    frontmatter:
+      disable-model-invocation: true
+  codex:
+    policy:
+      allow_implicit_invocation: false

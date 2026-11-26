@@ -1,0 +1,27 @@
+{
+  "name": "isagi-workflow-perform-code-review",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./graph": "./src/graph.ts"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --platform=node --target=node22 --log-override:unsupported-dynamic-import=error --outfile=dist/index.js",
+    "test": "node --import tsx --test \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "verify": "isagi-workflow-verify --workflow ."
+  },
+  "dependencies": {
+    "@yourtechbudstudio/isagi-workflow-sdk": "0.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@yourtechbudstudio/isagi-workflow-verifier": "0.1.2",
+    "esbuild": "0.28.0",
+    "isagi-workflow-common-graphs": "link:../../workflow-libraries/common-graphs",
+    "tsx": "4.21.0",
+    "typescript": "7.0.2"
+  },
+  "packageManager": "pnpm@11.4.0"
+}

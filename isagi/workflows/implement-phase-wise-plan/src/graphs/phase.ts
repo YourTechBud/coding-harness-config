@@ -13,10 +13,10 @@ import {
 } from '@yourtechbudstudio/isagi-workflow-sdk';
 import { ownedPane, type AgentPane } from 'isagi-workflow-common-graphs';
 import {
-  EngineeringGuidanceReviewGraph,
-  type EngineeringGuidanceReviewOutput,
-  type EngineeringGuidanceReviewParameters,
-} from 'isagi-workflow-engineering-guidance-review-loop/graph';
+  CodeReviewGraph,
+  type CodeReviewOutput,
+  type CodeReviewParameters,
+} from 'isagi-workflow-perform-code-review/graph';
 
 import { completionReportPrompt } from '../completion.js';
 import type { ImplementerProfile } from '../constants.js';
@@ -176,8 +176,8 @@ export const PhaseGraph = createGraph<State, {}, PhaseParameters, PhaseOutput>({
       onResult: (_state, { output }) => (output.outcome === 'failed' ? { failure: output.failure } : { plannerExchange: output }),
     }),
 
-    review: subgraph<State, State, EngineeringGuidanceReviewParameters, EngineeringGuidanceReviewOutput>({
-      graph: EngineeringGuidanceReviewGraph,
+    review: subgraph<State, State, CodeReviewParameters, CodeReviewOutput>({
+      graph: CodeReviewGraph,
       title: 'Review the phase',
       parameters: (state) => ({
         context: `The workflow is implementing phase ${state.phase.number} of the plan in ${state.entryPlanPath}. Review all the changes since HEAD.`,

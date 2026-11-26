@@ -1,0 +1,25 @@
+{
+  "manifestVersion": 2,
+  "workflowContractVersion": 5,
+  "sdk": {
+    "name": "@yourtechbudstudio/isagi-workflow-sdk",
+    "version": "0.1.2"
+  },
+  "verifier": {
+    "name": "@yourtechbudstudio/isagi-workflow-verifier",
+    "version": "0.1.2"
+  },
+  "source": {
+    "sha256": "bdc56eaf77509b263f658d1f4432e7ebe10d72effe27fbab33284ad3d419867b"
+  },
+  "artifact": {
+    "entry": "dist/index.js",
+    "sha256": "89a6cf8a4df6e028670f24a1f96f29c06654b088405da0ff0e739c8cb930caa2"
+  },
+  "structure": {
+    "descriptorVersion": 2,
+    "sha256": "af92e280737dc9824b9a45eace5fc500c0ec83992f5736985d8eb2e5d9ecc5bb",
+    "rootGraphKey": "CodeReview",
+    "graphCount": 5
+  }
+}

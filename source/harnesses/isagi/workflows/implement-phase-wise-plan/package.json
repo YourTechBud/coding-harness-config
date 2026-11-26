@@ -20,7 +20,7 @@
     "@yourtechbudstudio/isagi-workflow-verifier": "0.1.2",
     "esbuild": "0.28.0",
     "isagi-workflow-common-graphs": "link:../../workflow-libraries/common-graphs",
-    "isagi-workflow-engineering-guidance-review-loop": "link:../engineering-guidance-review-loop",
+    "isagi-workflow-perform-code-review": "link:../perform-code-review",
     "tsx": "4.21.0",
     "typescript": "7.0.2"
   },

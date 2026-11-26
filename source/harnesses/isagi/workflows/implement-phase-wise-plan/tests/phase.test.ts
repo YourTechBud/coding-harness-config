@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import type { EngineeringGuidanceReviewParameters } from 'isagi-workflow-engineering-guidance-review-loop/graph';
+import type { CodeReviewParameters } from 'isagi-workflow-perform-code-review/graph';
 import { assertDestinationsDeclared, subgraphParameters, visit, visitSubgraph } from 'isagi-workflow-common-graphs/testing';
 
 import { implementerGeneric, implementerUiHeavy } from '../src/constants.js';
@@ -139,7 +139,7 @@ test('completion approval before the first review still requires review', () => 
 
 test('review runs in the implementer session and completion is reported again afterwards', () => {
   const state = { ...start({ autoReview: true }), request: { kind: 'completion-report' as const, checkpoint: 'before-review' as const, plannerTurn: null } };
-  const review = subgraphParameters<EngineeringGuidanceReviewParameters>(graph, 'review', state);
+  const review = subgraphParameters<CodeReviewParameters>(graph, 'review', state);
   assert.deepEqual(review, { context: 'The workflow is implementing phase 2 of the plan in docs/plan.md. Review all the changes since HEAD.', fixerSessionId: 22 });
   const reviewed = visitSubgraph(graph, 'review', state, { outcomeId: 'succeeded', outcomeKind: 'success', output: { outcome: 'workflow-executed-successfully', reviewCount: 2 } });
   assert.equal(reviewed.state.reviewComplete, true);
