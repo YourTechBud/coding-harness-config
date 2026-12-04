@@ -13,25 +13,25 @@ export const uiAgent = {
 } satisfies AgentProfile;
 
 export const uiReadinessJudgment = {
-  harness: 'codex',
-  model: 'gpt-6-luna',
-  effort: 'medium',
+  harness: 'antigravity',
+  model: 'gemini-4-hydrogen',
+  effort: 'low',
 } satisfies AgentProfile;
 
 export const documentationAgent = {
-  harness: 'claude',
-  model: 'opus',
+  harness: 'antigravity',
+  model: 'gemini-4-neon',
   effort: 'medium',
 } satisfies AgentProfile;
 
 export const commitAgent = {
-  harness: 'codex',
-  model: 'gpt-6-luna',
+  harness: 'antigravity',
+  model: 'gemini-4-hydrogen',
   effort: 'medium',
 } satisfies AgentProfile;
 
 export const pullRequestAgent = {
-  harness: 'codex',
-  model: 'gpt-6-luna',
+  harness: 'antigravity',
+  model: 'gemini-4-hydrogen',
   effort: 'medium',
 } satisfies AgentProfile;

@@ -7,25 +7,25 @@ export type AgentProfile = {
 };
 
 export const reviewer = {
-  harness: 'codex',
-  model: 'gpt-6.2-sol',
-  effort: 'high',
-} satisfies AgentProfile;
-
-export const writer = {
   harness: 'claude',
   model: 'opus',
   effort: 'high',
 } satisfies AgentProfile;
 
+export const writer = {
+  harness: 'antigravity',
+  model: 'gemini-4-neon',
+  effort: 'high',
+} satisfies AgentProfile;
+
 export const writerJudgment = {
-  harness: 'codex',
-  model: 'gpt-6-luna',
-  effort: 'medium',
+  harness: 'antigravity',
+  model: 'gemini-4-hydrogen',
+  effort: 'low',
 } satisfies AgentProfile;
 
 export const reviewerJudgment = {
-  harness: 'codex',
-  model: 'gpt-6-luna',
-  effort: 'medium',
+  harness: 'antigravity',
+  model: 'gemini-4-hydrogen',
+  effort: 'low',
 } satisfies AgentProfile;

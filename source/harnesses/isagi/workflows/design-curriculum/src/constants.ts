@@ -1,5 +1,5 @@
 export const curriculumDesigner = {
-  harness: 'codex',
-  model: 'gpt-6.2-sol',
+  harness: 'antigravity',
+  model: 'gemini-4-neon',
   effort: 'high',
 } as const;

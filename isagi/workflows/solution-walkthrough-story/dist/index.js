@@ -1,4 +1,4 @@
-// node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i(e) {
   return {
     isagiContract: 5,
@@ -182,7 +182,7 @@ function errorText(value) {
   return String(value);
 }
 
-// ../../workflow-libraries/common-graphs/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../../workflow-libraries/common-graphs/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i2(e) {
   return {
     isagiContract: 5,
@@ -423,7 +423,7 @@ async function failStep(ctx, feedback, diagnostic) {
 import { mkdirSync } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 
-// ../design-curriculum/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../design-curriculum/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i3(e) {
   return {
     isagiContract: 5,
@@ -526,8 +526,8 @@ function g3(e) {
 
 // ../design-curriculum/src/constants.ts
 var curriculumDesigner = {
-  harness: "codex",
-  model: "gpt-6.2-sol",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "high"
 };
 
@@ -1520,23 +1520,23 @@ function curriculumDepth(profile) {
 
 // src/constants.ts
 var deckBuilder = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium"
 };
 var guide = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium"
 };
 var lessonPlanner = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "high"
 };
 var deckArchitect = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "high"
 };
 

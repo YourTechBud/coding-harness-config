@@ -3,18 +3,18 @@
   "workflowContractVersion": 5,
   "sdk": {
     "name": "@yourtechbudstudio/isagi-workflow-sdk",
-    "version": "0.1.2"
+    "version": "0.1.3"
   },
   "verifier": {
     "name": "@yourtechbudstudio/isagi-workflow-verifier",
-    "version": "0.1.2"
+    "version": "0.1.3"
   },
   "source": {
-    "sha256": "9681f81e05052bd16ca397ec6f0a683784e5e0e638ec8b99a5f82c14351b3a8c"
+    "sha256": "18cfd0c4d09d44c627d20566fe44c7a2245380da7b37acd5459bdf0bb14224b6"
   },
   "artifact": {
     "entry": "dist/index.js",
-    "sha256": "222b7f5421901a36f59d715d16621eac69ebe0d02730bae4246ce021baa310a2"
+    "sha256": "54c59865fb954d4bbdb2ba2cee14cbe7c2da5f48ab539176302c36f66b2f62e3"
   },
   "structure": {
     "descriptorVersion": 2,

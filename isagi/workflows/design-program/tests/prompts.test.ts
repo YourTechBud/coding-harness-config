@@ -21,3 +21,14 @@ test('writers and reviewers distinguish story suggestions from completed archite
     assert.match(prompt, /scope change as a decision for the user/);
   }
 });
+
+test('writers settle uncertainties with sub-agent prototypes and reviewers verify them independently', () => {
+  for (const prompt of [initialWriterPrompt(input), reviewToWriterPrompt('Review')]) {
+    assert.match(prompt, /Settle every uncertainty/);
+    assert.match(prompt, /dispatch sub-agents to resolve it empirically through targeted prototypes/);
+  }
+  for (const prompt of [initialReviewerPrompt(input), writerToReviewerPrompt('Response')]) {
+    assert.match(prompt, /Dispatch sub-agents to run your own prototypes/);
+    assert.match(prompt, /defers to implementation for confirmation, under \*\*Missing Program Decisions\*\*/);
+  }
+});

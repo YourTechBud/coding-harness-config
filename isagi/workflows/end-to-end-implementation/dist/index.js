@@ -1,4 +1,4 @@
-// node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i(e) {
   return {
     isagiContract: 5,
@@ -182,7 +182,7 @@ var b = {
   }
 };
 
-// ../implement-story/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../implement-story/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i2(e) {
   return {
     isagiContract: 5,
@@ -337,7 +337,7 @@ var y2 = {
 // ../implement-phase-wise-plan/src/graph.ts
 import { dirname as dirname2, relative as relative2 } from "node:path";
 
-// ../implement-phase-wise-plan/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../implement-phase-wise-plan/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i3(e) {
   return {
     isagiContract: 5,
@@ -626,7 +626,7 @@ function assertNever(value) {
   throw new Error(`Unsupported workflow status: ${String(value)}`);
 }
 
-// ../../workflow-libraries/common-graphs/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../../workflow-libraries/common-graphs/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i4(e) {
   return {
     isagiContract: 5,
@@ -1802,8 +1802,8 @@ function errorText(value) {
 // ../implement-phase-wise-plan/src/constants.ts
 var implementerGeneric = {
   kind: "generic",
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium"
 };
 var implementerUiHeavy = {
@@ -1814,18 +1814,18 @@ var implementerUiHeavy = {
 };
 var implementerProseHeavy = {
   kind: "prose-heavy",
-  harness: "codex",
-  model: "gpt-6.2-sol",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium"
 };
 var headlessJudgment = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium"
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 var commitAgent = {
-  harness: "codex",
-  model: "gpt-6-luna",
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
   effort: "medium"
 };
 
@@ -1917,7 +1917,7 @@ ${text4}`;
   }).filter((entry) => entry.length > 0).join("\n\n");
 }
 
-// ../perform-code-review/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../perform-code-review/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i5(e) {
   return {
     isagiContract: 5,
@@ -2155,19 +2155,19 @@ function must4(value, label) {
 
 // ../perform-code-review/src/constants.ts
 var fixer = {
+  harness: "antigravity",
+  model: "gemini-4-neon",
+  effort: "medium"
+};
+var reviewer = {
   harness: "claude",
   model: "opus",
   effort: "medium"
 };
-var reviewer = {
-  harness: "codex",
-  model: "gpt-6.2-sol",
-  effort: "high"
-};
 var routingJudgment = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium"
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 
 // ../perform-code-review/src/prompts.ts
@@ -3362,8 +3362,8 @@ import { resolve as resolve3 } from "node:path";
 
 // ../implement-story/src/constants.ts
 var planner = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "high"
 };
 
@@ -3666,24 +3666,24 @@ import { resolve as resolve4 } from "node:path";
 
 // ../analyze-current-state/src/constants.ts
 var writer = {
+  harness: "antigravity",
+  model: "gemini-4-neon",
+  effort: "medium"
+};
+var reviewer2 = {
   harness: "claude",
   model: "opus",
   effort: "medium"
 };
-var reviewer2 = {
-  harness: "codex",
-  model: "gpt-6.2-sol",
-  effort: "medium"
-};
 var writerJudgment = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium"
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 var reviewerJudgment = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium"
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 
 // ../analyze-current-state/src/prompts.ts
@@ -3842,29 +3842,30 @@ var AnalyzeCurrentStateGraph = createReviewedArtifactGraph({
 
 // ../design-architecture/src/constants.ts
 var reviewer3 = {
-  harness: "codex",
-  model: "gpt-6.2-sol",
-  effort: "high"
-};
-var writer2 = {
   harness: "claude",
   model: "opus",
   effort: "high"
 };
+var writer2 = {
+  harness: "antigravity",
+  model: "gemini-4-neon",
+  effort: "high"
+};
 var writerJudgment2 = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium"
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 var reviewerJudgment2 = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium"
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 
 // ../design-architecture/src/prompts.ts
 var PROMPT_FOOTER3 = "Do not run any tasks/shell commands in the background, but you are allowed to run tasks and shell commands in the foreground.";
-var SUBAGENT_POLICY2 = "You may use sub-agents for any part of this work when that helps, and wait for them to finish before you respond.";
+var WRITER_VERIFICATION_POLICY = `Settle every uncertainty the architecture depends on before handing it over, so that no factual question is left to be confirmed during implementation or the walkthrough. Wherever the design rests on behavior you have not verified, such as how a harness, library, framework, platform, or external tool actually behaves, or which of several readings of the evidence holds, dispatch sub-agents to resolve it empirically through targeted prototypes, captures, experiments, or source inspection, and wait for them to finish before you respond. Keep prototypes outside the repository's tracked code. Fold each result into the design and record what it established and how it was checked, so the reviewer can reproduce it. A question that evidence cannot settle, such as a tradeoff or a scope choice, belongs to the user as an explicit decision.`;
+var REVIEWER_VERIFICATION_POLICY = `Test the load-bearing claims yourself rather than accepting the writer's evidence at face value. Dispatch sub-agents to run your own prototypes, captures, or experiments wherever a claim the architecture depends on is unverified, weakly evidenced, or likely to behave differently in practice, and wait for them to finish before you respond. Base findings on what those checks show.`;
 var DESIGN_SCOPE = `The story defines the bounded scope through its acceptance criteria, provided contracts, and explicitly agreed design decisions. Treat initial thinking, plans, and other suggested approaches recorded in the story as strong starting suggestions rather than requirements, except where they record those binding commitments. Treat the current-state analysis as completed predecessor work to build on, correcting substantive factual flaws when necessary. Ground factual constraints in repository evidence. Prefer the simplest architecture that fulfills the binding scope; revise suggested approaches when a simpler one meets it. Keep behavior and edge-case coverage to what that scope requires. Surface any needed scope change as a decision for the user rather than adopting it unattended.`;
 var ARCHITECTURE_REVIEW_CONTRACT = `${DESIGN_SCOPE}
 
@@ -3881,7 +3882,7 @@ For every finding, assign one severity and order findings by severity within eac
 - **Concern:** The issue creates material complexity, ambiguity, weak rationale, a missing architectural decision, or an unmitigated risk. It should be corrected or resolved through an evidence-backed response.
 - **Optional:** A worthwhile local improvement that does not affect whether program design can safely proceed.
 
-State "None." under a section with no findings. Consolidate findings with the same root cause. Give every Blocker and Concern concrete evidence and a clear correction target. Optional findings may coexist with closure; Blockers and Concerns may not. Keep findings within the binding scope above. A departure from an initial suggestion recorded in the story alone is not a defect.
+Report a load-bearing fact that the artifact leaves unverified, or defers to implementation for confirmation, under **Missing Architectural Decisions** whenever a prototype or experiment could settle it now. State "None." under a section with no findings. Consolidate findings with the same root cause. Give every Blocker and Concern concrete evidence and a clear correction target. Optional findings may coexist with closure; Blockers and Concerns may not. Keep findings within the binding scope above. A departure from an initial suggestion recorded in the story alone is not a defect.
 
 Keep the review at the architecture boundary. Do not treat absent exact API signatures or routes, schema fields, concrete types, validation rules, detailed state machines, error taxonomies, algorithms, pseudocode, transaction or retry mechanics, or component-level collaboration as gaps unless their absence leaves ownership, boundary semantics, major behavior, or the system shape unresolved.`;
 function initialWriterPrompt2(input) {
@@ -3894,7 +3895,7 @@ Architecture artifact path: ${input.artifactPath}
 
 ${DESIGN_SCOPE}
 
-Work unattended. Preserve the story, use the current-state analysis and repository as evidence, and converge on one recommended system shape within the binding scope. Finish with the architecture artifact ready for an independent review, making any unresolved user decision explicit. ${WRITER_INPUT_POLICY} ${SUBAGENT_POLICY2} If architecture work exposes a substantive flaw in the current-state analysis, correct that predecessor artifact and keep both artifacts coherent.`);
+Work unattended. Preserve the story, use the current-state analysis and repository as evidence, and converge on one recommended system shape within the binding scope. Finish with the architecture artifact ready for an independent review, making any unresolved user decision explicit. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY} If architecture work exposes a substantive flaw in the current-state analysis, correct that predecessor artifact and keep both artifacts coherent.`);
 }
 function reviewToWriterPrompt2(review) {
   return withPromptFooter3(`Here is the review of the target architecture:
@@ -3903,7 +3904,7 @@ ${review}
 
 ${DESIGN_SCOPE}
 
-Evaluate every finding against the binding scope, current-state analysis, and repository evidence. Update the architecture artifact wherever the review improves its correctness, simplicity, coherence, or decision quality within that scope. Correct the current-state artifact only when resolving a substantive predecessor flaw. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect, expands the binding scope, treats a suggestion as a requirement, or would make the architecture worse. Finish with the artifacts ready for another independent review. ${WRITER_INPUT_POLICY}`);
+Evaluate every finding against the binding scope, current-state analysis, and repository evidence. Update the architecture artifact wherever the review improves its correctness, simplicity, coherence, or decision quality within that scope. Correct the current-state artifact only when resolving a substantive predecessor flaw. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect, expands the binding scope, treats a suggestion as a requirement, or would make the architecture worse. Finish with the artifacts ready for another independent review. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY}`);
 }
 function retryWriterPrompt2() {
   return withPromptFooter3(
@@ -3918,7 +3919,7 @@ Story: ${input.story}
 Current-state analysis: ${input.currentStatePath}
 Architecture artifact path: ${input.artifactPath}
 
-Inspect the repository and predecessor artifact directly. Give concrete, actionable findings with retrievable evidence. Focus on whether the architecture is the simplest coherent system shape that satisfies the story and gives program design a stable boundary to elaborate. ${SUBAGENT_POLICY2}
+Inspect the repository and predecessor artifact directly. Give concrete, actionable findings with retrievable evidence. Focus on whether the architecture is the simplest coherent system shape that satisfies the story and gives program design a stable boundary to elaborate. ${REVIEWER_VERIFICATION_POLICY}
 
 ${ARCHITECTURE_REVIEW_CONTRACT}
 
@@ -3929,7 +3930,7 @@ function writerToReviewerPrompt2(writerResponse) {
 
 ${writerResponse}
 
-Re-review the current architecture from first principles. Verify claimed corrections directly, adjudicate pushback on its merits, inspect the current-state analysis wherever the architecture depends on it, and review the full architecture for remaining or newly introduced issues. Do not preserve a finding when the writer's evidence resolves it, and do not silently drop an unresolved finding.
+Re-review the current architecture from first principles. Verify claimed corrections directly, adjudicate pushback on its merits, inspect the current-state analysis wherever the architecture depends on it, and review the full architecture for remaining or newly introduced issues. Do not preserve a finding when the writer's evidence resolves it, and do not silently drop an unresolved finding. ${REVIEWER_VERIFICATION_POLICY}
 
 ${ARCHITECTURE_REVIEW_CONTRACT}
 
@@ -4029,29 +4030,30 @@ var DesignArchitectureGraph = createReviewedArtifactGraph({
 
 // ../design-program/src/constants.ts
 var writer3 = {
+  harness: "antigravity",
+  model: "gemini-4-neon",
+  effort: "high"
+};
+var reviewer4 = {
   harness: "claude",
   model: "opus",
   effort: "high"
 };
-var reviewer4 = {
-  harness: "codex",
-  model: "gpt-6.2-sol",
-  effort: "high"
-};
 var writerJudgment3 = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium"
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 var reviewerJudgment3 = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium"
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 
 // ../design-program/src/prompts.ts
 var PROMPT_FOOTER4 = "Do not run any tasks/shell commands in the background, but you are allowed to run tasks and shell commands in the foreground.";
-var SUBAGENT_POLICY3 = "You may use sub-agents for any part of this work when that helps, and wait for them to finish before you respond.";
+var WRITER_VERIFICATION_POLICY2 = `Settle every uncertainty the program design depends on before handing it over, so that no factual question is left to be confirmed during implementation or the walkthrough. Wherever the design rests on behavior you have not verified, such as how a harness, library, framework, platform, or external tool actually behaves, or which of several readings of the evidence holds, dispatch sub-agents to resolve it empirically through targeted prototypes, captures, experiments, or source inspection, and wait for them to finish before you respond. Keep prototypes outside the repository's tracked code. Fold each result into the design and record what it established and how it was checked, so the reviewer can reproduce it. A question that evidence cannot settle, such as a tradeoff or a scope choice, belongs to the user as an explicit decision.`;
+var REVIEWER_VERIFICATION_POLICY2 = `Test the load-bearing claims yourself rather than accepting the writer's evidence at face value. Dispatch sub-agents to run your own prototypes, captures, or experiments wherever a claim the program design depends on is unverified, weakly evidenced, or likely to behave differently in practice, and wait for them to finish before you respond. Base findings on what those checks show.`;
 var DESIGN_SCOPE2 = `The story defines the bounded scope through its acceptance criteria, provided contracts, and explicitly agreed design decisions. Treat initial thinking, plans, and other suggested approaches recorded in the story as strong starting suggestions rather than requirements, except where they record those binding commitments. The supplied architecture artifact is completed predecessor work to build on, not an initial suggestion to redesign. Preserve its system shape and decisions within the story's scope, correcting substantive flaws when necessary. Ground factual constraints in repository evidence. Prefer the simplest program design that fulfills the story's binding scope within that architecture. Keep behavior and edge-case coverage to what that scope requires. Surface any needed scope change as a decision for the user rather than adopting it unattended.`;
 var PROGRAM_REVIEW_CONTRACT = `${DESIGN_SCOPE2}
 
@@ -4068,7 +4070,7 @@ For every finding, assign one severity and order findings by severity within eac
 - **Concern:** The issue creates material ambiguity, unnecessary complexity, weak rationale, incomplete consequential behavior, reduced testability, or an unmitigated risk. It should be corrected or resolved through an evidence-backed response.
 - **Optional:** A worthwhile local improvement that does not affect whether implementation planning can safely proceed.
 
-State "None." under a section with no findings. Consolidate findings with the same root cause. Give every Blocker and Concern concrete evidence and a clear correction target. If the target is a predecessor artifact, identify it. Optional findings may coexist with closure; Blockers and Concerns may not. Keep findings within the binding scope above. A departure from an initial suggestion recorded in the story alone is not a defect; assess consistency with the completed architecture separately.
+Report a load-bearing fact that the artifact leaves unverified, or defers to implementation for confirmation, under **Missing Program Decisions** whenever a prototype or experiment could settle it now. State "None." under a section with no findings. Consolidate findings with the same root cause. Give every Blocker and Concern concrete evidence and a clear correction target. If the target is a predecessor artifact, identify it. Optional findings may coexist with closure; Blockers and Concerns may not. Keep findings within the binding scope above. A departure from an initial suggestion recorded in the story alone is not a defect; assess consistency with the completed architecture separately.
 
 Keep the review at the program-design boundary. Exact changed contracts, load-bearing module homes and symbols, representations and invariants, detailed state and failure mechanics, consequential algorithms, compatibility mechanics, and verification seams are valid program-design concerns. Do not demand exhaustive file-change inventories, implementation phases or task ordering, construction strategy, temporary breakage, debt repayment, verification commands or phase assignments, complete function bodies, incidental private helpers, or line-by-line code.
 
@@ -4084,7 +4086,7 @@ Program-design artifact path: ${input.artifactPath}
 
 ${DESIGN_SCOPE2}
 
-Work unattended. Preserve the story, use the predecessor artifacts and repository as evidence, and converge on one simple, maintainable program design with enough precision to implement the binding scope. Finish with the artifact ready for an independent review, making any unresolved user decision explicit. ${WRITER_INPUT_POLICY} ${SUBAGENT_POLICY3} If program design exposes a substantive flaw in the current-state analysis or architecture, update the affected predecessor artifact and keep the artifact set coherent.`);
+Work unattended. Preserve the story, use the predecessor artifacts and repository as evidence, and converge on one simple, maintainable program design with enough precision to implement the binding scope. Finish with the artifact ready for an independent review, making any unresolved user decision explicit. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY2} If program design exposes a substantive flaw in the current-state analysis or architecture, update the affected predecessor artifact and keep the artifact set coherent.`);
 }
 function reviewToWriterPrompt3(review) {
   return withPromptFooter4(`Here is the review of the program design:
@@ -4093,7 +4095,7 @@ ${review}
 
 ${DESIGN_SCOPE2}
 
-Evaluate every finding against the story's binding scope, current-state analysis, and repository evidence, building on the completed architecture. Update the program-design artifact wherever the review improves its correctness, simplicity, coherence, or decision quality within that scope. Correct a predecessor artifact only when resolving a substantive flaw. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect, expands the binding scope, treats a suggestion as a requirement, or would make the design worse. Finish with the current artifact set ready for another independent review. ${WRITER_INPUT_POLICY}`);
+Evaluate every finding against the story's binding scope, current-state analysis, and repository evidence, building on the completed architecture. Update the program-design artifact wherever the review improves its correctness, simplicity, coherence, or decision quality within that scope. Correct a predecessor artifact only when resolving a substantive flaw. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect, expands the binding scope, treats a suggestion as a requirement, or would make the design worse. Finish with the current artifact set ready for another independent review. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY2}`);
 }
 function retryWriterPrompt3() {
   return withPromptFooter4(
@@ -4109,7 +4111,7 @@ Current-state analysis: ${input.currentStatePath}
 Architecture: ${input.architecturePath}
 Program-design artifact path: ${input.artifactPath}
 
-Inspect the repository and current artifacts directly. Give concrete, actionable findings with retrievable evidence. Focus on whether this is the simplest exact, coherent program design that fulfills the binding scope and gives implementation planning a stable design to organize within the completed architecture. ${SUBAGENT_POLICY3}
+Inspect the repository and current artifacts directly. Give concrete, actionable findings with retrievable evidence. Focus on whether this is the simplest exact, coherent program design that fulfills the binding scope and gives implementation planning a stable design to organize within the completed architecture. ${REVIEWER_VERIFICATION_POLICY2}
 
 ${PROGRAM_REVIEW_CONTRACT}
 
@@ -4120,7 +4122,7 @@ function writerToReviewerPrompt3(writerResponse) {
 
 ${writerResponse}
 
-Re-review the current program design from first principles. Reread the current artifacts, verify claimed corrections directly, adjudicate pushback on its merits, inspect the architecture and current-state analysis wherever the program design depends on them, and review the full design for remaining or newly introduced issues. Do not preserve a finding when the writer's evidence resolves it, and do not silently drop an unresolved finding.
+Re-review the current program design from first principles. Reread the current artifacts, verify claimed corrections directly, adjudicate pushback on its merits, inspect the architecture and current-state analysis wherever the program design depends on them, and review the full design for remaining or newly introduced issues. Do not preserve a finding when the writer's evidence resolves it, and do not silently drop an unresolved finding. ${REVIEWER_VERIFICATION_POLICY2}
 
 ${PROGRAM_REVIEW_CONTRACT}
 
@@ -4323,23 +4325,23 @@ var uiAgent = {
   effort: "medium"
 };
 var uiReadinessJudgment = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium"
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 var documentationAgent = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium"
 };
 var commitAgent2 = {
-  harness: "codex",
-  model: "gpt-6-luna",
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
   effort: "medium"
 };
 var pullRequestAgent = {
-  harness: "codex",
-  model: "gpt-6-luna",
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
   effort: "medium"
 };
 
@@ -4869,7 +4871,7 @@ function readSubmission(state, event) {
 import { existsSync as existsSync9, statSync as statSync9 } from "node:fs";
 import { resolve as resolve11 } from "node:path";
 
-// ../solution-walkthrough-story/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../solution-walkthrough-story/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i6(e) {
   return {
     isagiContract: 5,
@@ -5051,7 +5053,7 @@ function errorText3(value) {
 import { mkdirSync } from "node:fs";
 import { resolve as resolve8 } from "node:path";
 
-// ../design-curriculum/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../design-curriculum/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i7(e) {
   return {
     isagiContract: 5,
@@ -5154,8 +5156,8 @@ function g7(e) {
 
 // ../design-curriculum/src/constants.ts
 var curriculumDesigner = {
-  harness: "codex",
-  model: "gpt-6.2-sol",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "high"
 };
 
@@ -6148,23 +6150,23 @@ function curriculumDepth(profile) {
 
 // ../solution-walkthrough-story/src/constants.ts
 var deckBuilder = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium"
 };
 var guide = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium"
 };
 var lessonPlanner = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "high"
 };
 var deckArchitect = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "high"
 };
 

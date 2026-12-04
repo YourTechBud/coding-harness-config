@@ -1,4 +1,4 @@
-// node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i(e) {
   return {
     isagiContract: 5,
@@ -109,7 +109,7 @@ function g(e) {
 import { mkdirSync } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 
-// ../../workflow-libraries/common-graphs/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../../workflow-libraries/common-graphs/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i2(e) {
   return {
     isagiContract: 5,
@@ -348,8 +348,8 @@ async function failStep(ctx, feedback, diagnostic) {
 
 // src/constants.ts
 var curriculumDesigner = {
-  harness: "codex",
-  model: "gpt-6.2-sol",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "high"
 };
 

@@ -11,8 +11,8 @@ export type ImplementerProfile = {
 
 export const implementerGeneric = {
   kind: "generic",
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium",
 } satisfies ImplementerProfile;
 
@@ -25,15 +25,15 @@ export const implementerUiHeavy = {
 
 export const implementerProseHeavy = {
   kind: "prose-heavy",
-  harness: "codex",
-  model: "gpt-6.2-sol",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium",
 } satisfies ImplementerProfile;
 
 export const headlessJudgment = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium",
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low",
 } satisfies {
   readonly harness: WorkflowAgentHarness;
   readonly model: string;
@@ -41,8 +41,8 @@ export const headlessJudgment = {
 };
 
 export const commitAgent = {
-  harness: "codex",
-  model: "gpt-6-luna",
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
   effort: "medium",
 } satisfies {
   readonly harness: WorkflowAgentHarness;

@@ -1,4 +1,4 @@
-// node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i(e) {
   return {
     isagiContract: 5,
@@ -296,7 +296,7 @@ function assertNever(value) {
   throw new Error(`Unsupported workflow status: ${String(value)}`);
 }
 
-// ../../workflow-libraries/common-graphs/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../../workflow-libraries/common-graphs/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i2(e) {
   return {
     isagiContract: 5,
@@ -1076,8 +1076,8 @@ function errorText(value) {
 // src/constants.ts
 var implementerGeneric = {
   kind: "generic",
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium"
 };
 var implementerUiHeavy = {
@@ -1088,18 +1088,18 @@ var implementerUiHeavy = {
 };
 var implementerProseHeavy = {
   kind: "prose-heavy",
-  harness: "codex",
-  model: "gpt-6.2-sol",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium"
 };
 var headlessJudgment = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium"
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 var commitAgent = {
-  harness: "codex",
-  model: "gpt-6-luna",
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
   effort: "medium"
 };
 
@@ -1191,7 +1191,7 @@ ${text}`;
   }).filter((entry) => entry.length > 0).join("\n\n");
 }
 
-// ../perform-code-review/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.2/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
+// ../perform-code-review/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i3(e) {
   return {
     isagiContract: 5,
@@ -1429,19 +1429,19 @@ function must3(value, label) {
 
 // ../perform-code-review/src/constants.ts
 var fixer = {
+  harness: "antigravity",
+  model: "gemini-4-neon",
+  effort: "medium"
+};
+var reviewer = {
   harness: "claude",
   model: "opus",
   effort: "medium"
 };
-var reviewer = {
-  harness: "codex",
-  model: "gpt-6.2-sol",
-  effort: "high"
-};
 var routingJudgment = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium"
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 
 // ../perform-code-review/src/prompts.ts

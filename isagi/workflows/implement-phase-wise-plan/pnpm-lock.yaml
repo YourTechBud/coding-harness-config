@@ -9,15 +9,15 @@ importers:
   .:
     dependencies:
       '@yourtechbudstudio/isagi-workflow-sdk':
-        specifier: 0.1.2
-        version: 0.1.2
+        specifier: 0.1.3
+        version: 0.1.3
     devDependencies:
       '@types/node':
         specifier: 24.10.1
         version: 24.10.1
       '@yourtechbudstudio/isagi-workflow-verifier':
-        specifier: 0.1.2
-        version: 0.1.2(@yourtechbudstudio/isagi-workflow-sdk@0.1.2)
+        specifier: 0.1.3
+        version: 0.1.3(@yourtechbudstudio/isagi-workflow-sdk@0.1.3)
       esbuild:
         specifier: 0.28.0
         version: 0.28.0
@@ -471,16 +471,16 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@yourtechbudstudio/isagi-workflow-sdk@0.1.2':
-    resolution: {integrity: sha512-T6m+plFTBkK6mzl568FkUOCkw1FWWK+DoNF4I+7uVVPACLe4bq+1PxSHvBHO9mGZXx9RDQwLtGE48SVZ/NxQUA==}
+  '@yourtechbudstudio/isagi-workflow-sdk@0.1.3':
+    resolution: {integrity: sha512-Zpr924jKPzm65P+MiNGdD3E+plquWwg6wfGxmMIHTngt1Hq+Sn7BwRtbNeM19kLv5UOxfMOEZ2jzHlb0toUd6w==}
     engines: {node: '>=22'}
 
-  '@yourtechbudstudio/isagi-workflow-verifier@0.1.2':
-    resolution: {integrity: sha512-s8RxgS0D09vPkHuSPPxOPpdKevAqREnXnxEwNEVQ6Co1K7hznYRVjNw6/+WEjXf/eqfO8iG4sDWKNrV6aSbR/w==}
+  '@yourtechbudstudio/isagi-workflow-verifier@0.1.3':
+    resolution: {integrity: sha512-hXkEuExzqrR46kSw3XDFslQCLQHpjuHz2YVES3xKAJOhoSZxc7QT9u2z6fEmYQlddtAtz3FvbveJm7T/xaG7AA==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
-      '@yourtechbudstudio/isagi-workflow-sdk': 0.1.2
+      '@yourtechbudstudio/isagi-workflow-sdk': 0.1.3
 
   esbuild@0.27.7:
     resolution: {integrity: sha512-IxpibTjyVnmrIQo5aqNpCgoACA/dTKLTlhMHihVHhdkxKyPO1uBBthumT0rdHmcsk9uMonIWS0m4FljWzILh3w==}
@@ -738,11 +738,11 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@yourtechbudstudio/isagi-workflow-sdk@0.1.2': {}
+  '@yourtechbudstudio/isagi-workflow-sdk@0.1.3': {}
 
-  '@yourtechbudstudio/isagi-workflow-verifier@0.1.2(@yourtechbudstudio/isagi-workflow-sdk@0.1.2)':
+  '@yourtechbudstudio/isagi-workflow-verifier@0.1.3(@yourtechbudstudio/isagi-workflow-sdk@0.1.3)':
     dependencies:
-      '@yourtechbudstudio/isagi-workflow-sdk': 0.1.2
+      '@yourtechbudstudio/isagi-workflow-sdk': 0.1.3
 
   esbuild@0.27.7:
     optionalDependencies:

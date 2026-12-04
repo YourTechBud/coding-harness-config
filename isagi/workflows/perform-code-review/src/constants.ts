@@ -7,19 +7,19 @@ export type AgentProfile = {
 };
 
 export const fixer = {
+  harness: "antigravity",
+  model: "gemini-4-neon",
+  effort: "medium",
+} satisfies AgentProfile;
+
+export const reviewer = {
   harness: "claude",
   model: "opus",
   effort: "medium",
 } satisfies AgentProfile;
 
-export const reviewer = {
-  harness: "codex",
-  model: "gpt-6.2-sol",
-  effort: "high",
-} satisfies AgentProfile;
-
 export const routingJudgment = {
-  harness: "codex",
-  model: "gpt-6-luna",
-  effort: "medium",
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low",
 } satisfies AgentProfile;
