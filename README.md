@@ -12,6 +12,7 @@ It also includes my recommended [Isagi workflows](isagi/workflows/).
 | Coding harness | OpenCode    | [`opencode/`](opencode/)               |
 | Coding harness | Pi          | [`pi/`](pi/)                           |
 | Coding harness | Claude Code | [`claude/`](claude/)                   |
+| Coding harness | Antigravity | [`antigravity/`](antigravity/)         |
 | Meta-harness   | Isagi       | [`isagi/workflows/`](isagi/workflows/) |
 
 ## Installation
@@ -38,11 +39,11 @@ To generate and install resources for all harnesses:
 pnpm run harness:sync
 ```
 
-The same pattern is available for the other harnesses: `opencode:install`, `pi:install`, `claude:install`, and `isagi:install`. These commands install directly into each harness's global configuration directory.
+The same pattern is available for the other harnesses: `opencode:install`, `pi:install`, `claude:install`, `antigravity:install`, and `isagi:install`. These commands install directly into each harness's global configuration directory.
 
 ## Common instructions (optional)
 
-Share instructions such as repository locations and writing preferences across Codex, OpenCode, Pi, and Claude Code. These can be personal, so review [`source/instructions/`](source/instructions/) before installing them.
+Share instructions such as repository locations and writing preferences across Codex, OpenCode, Pi, Claude Code, and Antigravity. These can be personal, so review [`source/instructions/`](source/instructions/) before installing them.
 
 **Normal install and sync commands leave instructions untouched.** Install or update them separately:
 

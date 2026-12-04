@@ -10,7 +10,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const MANIFEST_ROOT = path.join(REPO_ROOT, ".install-manifests");
 const LEGACY_MANIFEST_RELATIVE_PATH = path.join(".managed", "coding-harness-config", "manifest.json");
 
-const HARNESSES = ["codex", "opencode", "pi", "claude", "isagi"] as const;
+const HARNESSES = ["codex", "opencode", "pi", "claude", "antigravity", "isagi"] as const;
 type HarnessName = (typeof HARNESSES)[number];
 type Command = "install" | "clear";
 type SettingsMode = "setIfMissing" | "appendIfMissing";
@@ -105,6 +105,15 @@ const HARNESS_CONFIG: Record<HarnessName, HarnessConfig> = {
 			{ sourcePrefix: "skills", destPrefix: "skills" },
 			{ sourcePrefix: "agents", destPrefix: "agents" },
 		],
+	},
+	antigravity: {
+		displayName: "Antigravity",
+		generatedDir: "antigravity",
+		// Antigravity loads ~/.gemini/config/AGENTS.md as an always-on global rule.
+		instructionsFile: "AGENTS.md",
+		// The CLI, desktop app and IDE all discover global customizations from ~/.gemini/config.
+		home: () => path.join(os.homedir(), ".gemini", "config"),
+		mappings: [{ sourcePrefix: "skills", destPrefix: "skills" }],
 	},
 	isagi: {
 		displayName: "Isagi",

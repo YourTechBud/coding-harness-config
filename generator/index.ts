@@ -12,12 +12,13 @@ import { renderOpenCode } from "./renderers/opencode.ts";
 import { renderPi } from "./renderers/pi.ts";
 import { renderClaude } from "./renderers/claude.ts";
 import { renderCodex } from "./renderers/codex.ts";
+import { renderAntigravity } from "./renderers/antigravity.ts";
 import { readInstructions } from "./instructions.ts";
 import { runConcurrent } from "./concurrency.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE_DIR = path.join(REPO_ROOT, "source");
-const OUTPUT_DIRS = ["opencode", "pi", "claude", "codex", "isagi"];
+const OUTPUT_DIRS = ["opencode", "pi", "claude", "codex", "antigravity", "isagi"];
 const LEGACY_OUTPUT_DIRS = ["generated", ".opencode", ".pi", ".claude", ".codex"];
 
 interface RenderedFile {
@@ -93,7 +94,9 @@ function renderForTarget(asset: Asset, target: TargetName, config: TargetConfig)
         ? renderPi(asset, config)
         : target === "claude"
           ? renderClaude(asset, config)
-          : renderCodex(asset, config);
+          : target === "antigravity"
+            ? renderAntigravity(asset, config)
+            : renderCodex(asset, config);
   return rendered.map((item) => ({ ...item, asset }));
 }
 
@@ -233,7 +236,7 @@ async function generateTo(outputRoot: string, resetOutputs: boolean, runHooks: b
 
   await copyHarnesses(outputRoot);
   const instructions = await readInstructions(path.join(SOURCE_DIR, "instructions"));
-  for (const target of ["codex", "opencode", "claude", "pi"]) {
+  for (const target of ["codex", "opencode", "claude", "pi", "antigravity"]) {
     const destination = path.join(outputRoot, target, "instructions");
     await writeFileEnsured(path.join(destination, "manifest.json"), `${JSON.stringify(instructions.map(({ name }) => name), null, 2)}\n`);
     for (const { name, content } of instructions) await writeFileEnsured(path.join(destination, name), content);

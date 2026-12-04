@@ -12,3 +12,6 @@ targets:
   codex:
     policy:
       allow_implicit_invocation: false
+  antigravity:
+    frontmatter:
+      disable-model-invocation: true

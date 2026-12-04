@@ -10,7 +10,7 @@ import { applyInstructions, readInstructions } from "./instructions.ts";
 import commonInstructions, { loadInstructions } from "../source/harnesses/pi/extensions/common-instructions/index.ts";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const harnesses = ["codex", "opencode", "claude", "pi"];
+const harnesses = ["codex", "opencode", "claude", "pi", "antigravity"];
 const nativeFile = (name: string) => name === "claude" ? "CLAUDE.md" : "AGENTS.md";
 
 async function put(file: string, content: string) {
@@ -32,7 +32,8 @@ test("explicit CLI reconciliation is independent of normal installs and clears d
 	for (const file of ["harness-install.ts", "instructions.ts", "instruction-block.ts", "fs.ts"]) {
 		await put(path.join(root, "generator", file), await fs.readFile(path.join(repo, "generator", file), "utf8"));
 	}
-	const home = (name: string) => path.join(root, "homes", name);
+	// Antigravity has no home override, so it resolves under HOME.
+	const home = (name: string) => name === "antigravity" ? path.join(root, "homes", ".gemini", "config") : path.join(root, "homes", name);
 	const env = { ...process.env, HOME: path.join(root, "homes"), CODEX_HOME: home("codex"), OPENCODE_CONFIG_DIR: home("opencode"), CLAUDE_CONFIG_DIR: home("claude"), PI_CODING_AGENT_DIR: home("pi") };
 	const run = (command: string, name = "all") => execFileSync(process.execPath, ["--import", import.meta.resolve("tsx"), path.join(root, "generator", "harness-install.ts"), command, name], { env, encoding: "utf8" });
 	await fs.mkdir(path.join(root, "isagi"));

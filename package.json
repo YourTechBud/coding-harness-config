@@ -18,6 +18,8 @@
     "pi:clear": "tsx generator/harness-install.ts clear pi",
     "claude:install": "tsx generator/harness-install.ts install claude",
     "claude:clear": "tsx generator/harness-install.ts clear claude",
+    "antigravity:install": "tsx generator/harness-install.ts install antigravity",
+    "antigravity:clear": "tsx generator/harness-install.ts clear antigravity",
     "isagi:install": "tsx generator/harness-install.ts install isagi",
     "isagi:clear": "tsx generator/harness-install.ts clear isagi"
   },

@@ -4,7 +4,6 @@ frontmatter:
 targets:
   opencode: {}
   pi: {}
-  claude:
-    as: skill
-  codex:
-    as: skill
+  claude: {}
+  codex: {}
+  antigravity: {}
