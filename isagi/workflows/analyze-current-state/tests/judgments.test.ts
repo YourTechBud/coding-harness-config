@@ -10,7 +10,6 @@ import {
   reviewerRoutingPrompt,
   writerRoutingPrompt,
 } from '../src/judgments.js';
-import { PROMPT_FOOTER } from '../src/prompts.js';
 
 test('collects every complete assistant message in the latest turn', () => {
   const history: readonly WorkflowConversationMessage[] = [
@@ -40,7 +39,7 @@ test('parses writer and reviewer decisions with an explanation', () => {
   assert.deepEqual(parseReviewerRoute('Result: {"outcome":"human-decision","reason":"Choose U1."}'), { outcome: 'human-decision', reason: 'Choose U1.' });
 });
 
-test('writer judgment uses one phase-independent contract and the required footer', () => {
+test('writer judgment uses one phase-independent contract', () => {
   const prompt = writerRoutingPrompt({
     writerResponse: 'The artifact is ready.',
     artifactPath: 'scratch/current-state.md',
@@ -49,10 +48,9 @@ test('writer judgment uses one phase-independent contract and the required foote
   assert.match(prompt, /Every outcome is valid on every invocation/);
   assert.match(prompt, /pushes back on others/);
   assert.match(prompt, /"incomplete"/);
-  assert.equal(prompt.endsWith(PROMPT_FOOTER), true);
 });
 
-test('reviewer judgment gives explicit escalation precedence and the required footer', () => {
+test('reviewer judgment gives explicit escalation precedence', () => {
   const prompt = reviewerRoutingPrompt({
     review: '## Human Escalation\n\nEscalation required: choose ownership.',
   });
@@ -61,7 +59,6 @@ test('reviewer judgment gives explicit escalation precedence and the required fo
   assert.match(prompt, /Optional findings may coexist with completion/);
   assert.match(prompt, /any Blocker or Concern/);
   assert.match(prompt, /No re-review needed/);
-  assert.equal(prompt.endsWith(PROMPT_FOOTER), true);
 });
 
 function message(role: 'user' | 'assistant', text: string): WorkflowConversationMessage {

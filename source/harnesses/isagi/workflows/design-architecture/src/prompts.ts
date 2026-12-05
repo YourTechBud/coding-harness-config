@@ -1,8 +1,5 @@
 import { REVIEWER_ESCALATION_AND_CLOSURE, REVIEWER_RESTATEMENT_INSTRUCTIONS, WRITER_INPUT_POLICY } from 'isagi-workflow-common-graphs';
 
-export const PROMPT_FOOTER =
-  "Do not run any tasks/shell commands in the background, but you are allowed to run tasks and shell commands in the foreground.";
-
 const WRITER_VERIFICATION_POLICY = `Settle every uncertainty the architecture depends on before handing it over, so that no factual question is left to be confirmed during implementation or the walkthrough. Wherever the design rests on behavior you have not verified, such as how a harness, library, framework, platform, or external tool actually behaves, or which of several readings of the evidence holds, dispatch sub-agents to resolve it empirically through targeted prototypes, captures, experiments, or source inspection, and wait for them to finish before you respond. Keep prototypes outside the repository's tracked code. Fold each result into the design and record what it established and how it was checked, so the reviewer can reproduce it. A question that evidence cannot settle, such as a tradeoff or a scope choice, belongs to the user as an explicit decision.`;
 
 const REVIEWER_VERIFICATION_POLICY = `Test the load-bearing claims yourself rather than accepting the writer's evidence at face value. Dispatch sub-agents to run your own prototypes, captures, or experiments wherever a claim the architecture depends on is unverified, weakly evidenced, or likely to behave differently in practice, and wait for them to finish before you respond. Base findings on what those checks show.`;
@@ -34,7 +31,7 @@ export function initialWriterPrompt(input: {
   readonly currentStatePath: string;
   readonly artifactPath: string;
 }): string {
-  return withPromptFooter(`Design the target architecture for the supplied story and write the complete artifact at the requested path.
+  return `Design the target architecture for the supplied story and write the complete artifact at the requested path.
 
 Repository: ${input.repositoryPath}
 Story: ${input.story}
@@ -43,23 +40,21 @@ Architecture artifact path: ${input.artifactPath}
 
 ${DESIGN_SCOPE}
 
-Work unattended. Preserve the story, use the current-state analysis and repository as evidence, and converge on one recommended system shape within the binding scope. Finish with the architecture artifact ready for an independent review, making any unresolved user decision explicit. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY} If architecture work exposes a substantive flaw in the current-state analysis, correct that predecessor artifact and keep both artifacts coherent.`);
+Work unattended. Preserve the story, use the current-state analysis and repository as evidence, and converge on one recommended system shape within the binding scope. Finish with the architecture artifact ready for an independent review, making any unresolved user decision explicit. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY} If architecture work exposes a substantive flaw in the current-state analysis, correct that predecessor artifact and keep both artifacts coherent.`;
 }
 
 export function reviewToWriterPrompt(review: string): string {
-  return withPromptFooter(`Here is the review of the target architecture:
+  return `Here is the review of the target architecture:
 
 ${review}
 
 ${DESIGN_SCOPE}
 
-Evaluate every finding against the binding scope, current-state analysis, and repository evidence. Update the architecture artifact wherever the review improves its correctness, simplicity, coherence, or decision quality within that scope. Correct the current-state artifact only when resolving a substantive predecessor flaw. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect, expands the binding scope, treats a suggestion as a requirement, or would make the architecture worse. Finish with the artifacts ready for another independent review. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY}`);
+Evaluate every finding against the binding scope, current-state analysis, and repository evidence. Update the architecture artifact wherever the review improves its correctness, simplicity, coherence, or decision quality within that scope. Correct the current-state artifact only when resolving a substantive predecessor flaw. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect, expands the binding scope, treats a suggestion as a requirement, or would make the architecture worse. Finish with the artifacts ready for another independent review. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY}`;
 }
 
 export function retryWriterPrompt(): string {
-  return withPromptFooter(
-    `Resume the architecture work from the current conversation, worktree, and artifacts. Reassess the original request against their current state, including whether any commands or delegated work from the previous turn are still running or have now completed. Preserve completed work, finish the requested writing or revision, verify the artifact, and provide a completed response for review. ${WRITER_INPUT_POLICY}`,
-  );
+  return `Resume the architecture work from the current conversation, worktree, and artifacts. Reassess the original request against their current state, including whether any commands or delegated work from the previous turn are still running or have now completed. Preserve completed work, finish the requested writing or revision, verify the artifact, and provide a completed response for review. ${WRITER_INPUT_POLICY}`;
 }
 
 export function initialReviewerPrompt(input: {
@@ -68,7 +63,7 @@ export function initialReviewerPrompt(input: {
   readonly currentStatePath: string;
   readonly artifactPath: string;
 }): string {
-  return withPromptFooter(`Independently review the target architecture from first principles.
+  return `Independently review the target architecture from first principles.
 
 Repository: ${input.repositoryPath}
 Story: ${input.story}
@@ -79,11 +74,11 @@ Inspect the repository and predecessor artifact directly. Give concrete, actiona
 
 ${ARCHITECTURE_REVIEW_CONTRACT}
 
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
 }
 
 export function writerToReviewerPrompt(writerResponse: string): string {
-  return withPromptFooter(`Here is the architecture writer's response to your review:
+  return `Here is the architecture writer's response to your review:
 
 ${writerResponse}
 
@@ -91,17 +86,13 @@ Re-review the current architecture from first principles. Verify claimed correct
 
 ${ARCHITECTURE_REVIEW_CONTRACT}
 
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
 }
 
 export function restateReviewPrompt(): string {
-  return withPromptFooter(`${REVIEWER_RESTATEMENT_INSTRUCTIONS}
+  return `${REVIEWER_RESTATEMENT_INSTRUCTIONS}
 
 ${ARCHITECTURE_REVIEW_CONTRACT}
 
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
-}
-
-export function withPromptFooter(body: string): string {
-  return `${body}\n\n${PROMPT_FOOTER}`;
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
 }

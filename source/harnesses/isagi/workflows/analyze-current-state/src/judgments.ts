@@ -2,7 +2,6 @@ import type { WorkflowConversationMessage } from '@yourtechbudstudio/isagi-workf
 
 import { WRITER_ROUTING_INSTRUCTIONS, REVIEWER_ROUTING_INSTRUCTIONS } from 'isagi-workflow-common-graphs';
 
-import { withPromptFooter } from './prompts.js';
 
 export { parseWriterRoute, parseReviewerRoute, type WriterRoute, type ReviewerRoute } from 'isagi-workflow-common-graphs';
 
@@ -42,7 +41,7 @@ export function writerRoutingPrompt(input: {
   readonly artifactPath: string;
   readonly artifactExists: boolean;
 }): string {
-  return withPromptFooter(`You are an unattended routing judgment for a current-state-analysis writer.
+  return `You are an unattended routing judgment for a current-state-analysis writer.
 
 Artifact path: ${input.artifactPath}
 
@@ -51,16 +50,16 @@ Nonempty artifact file exists: ${input.artifactExists}
 Writer response:
 ${input.writerResponse}
 
-${WRITER_ROUTING_INSTRUCTIONS}`);
+${WRITER_ROUTING_INSTRUCTIONS}`;
 }
 
 export function reviewerRoutingPrompt(input: { readonly review: string }): string {
-  return withPromptFooter(`You are an unattended routing judgment for a current-state-analysis reviewer.
+  return `You are an unattended routing judgment for a current-state-analysis reviewer.
 
 Reviewer response:
 ${input.review}
 
-${REVIEWER_ROUTING_INSTRUCTIONS}`);
+${REVIEWER_ROUTING_INSTRUCTIONS}`;
 }
 
 function completeMessageText(message: WorkflowConversationMessage): string {

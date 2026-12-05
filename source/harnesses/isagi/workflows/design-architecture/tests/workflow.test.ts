@@ -9,7 +9,7 @@ import { reviewer, reviewerJudgment, writer, writerJudgment } from '../src/const
 import { DesignArchitectureGraph, type DesignArchitectureParameters } from '../src/graph.js';
 import workflow from '../src/index.js';
 import { reviewerRoutingPrompt, writerRoutingPrompt } from '../src/judgments.js';
-import { initialReviewerPrompt, initialWriterPrompt, PROMPT_FOOTER, restateReviewPrompt, retryWriterPrompt } from '../src/prompts.js';
+import { initialReviewerPrompt, initialWriterPrompt, restateReviewPrompt, retryWriterPrompt } from '../src/prompts.js';
 
 // The writer/reviewer loop itself is tested in isagi-workflow-common-graphs. These tests prove this
 // workflow hands the loop its own launch form, profiles, skill, prompts, judgments, and wording.
@@ -32,7 +32,7 @@ test('command captures the story, current-state path, and architecture path', as
   assert.throws(() => workflow.parse(origin, { ...parameters, story: '   ' }), /story must be non-empty text/);
 });
 
-test('spawns the configured writer with the skill and required footer', () => {
+test('spawns the configured writer with the skill', () => {
   const turn = subgraphParameters<AgentTurnParameters>(writerGraph, 'prompt', writerGraph.init(destination, { context: parameters, writer: null, review: null }));
   assert.deepEqual(turn, {
     label: 'Architecture writer',
@@ -41,7 +41,6 @@ test('spawns the configured writer with the skill and required footer', () => {
     prompt: initialWriterPrompt(input),
     feedback: { phase: 'Designing architecture' },
   });
-  assert.equal(turn.prompt?.endsWith(PROMPT_FOOTER), true);
 });
 
 test('a ready writer starts the independently configured reviewer with the same skill', () => {
@@ -95,6 +94,5 @@ test('Continue after an escalation asks the same reviewer to restate its review 
   assert.equal(turn.prompt, restateReviewPrompt());
   assert.match(turn.prompt ?? '', /Restate your complete review for the writer/);
   assert.match(turn.prompt ?? '', /Human Escalation section/);
-  assert.equal(turn.prompt?.endsWith(PROMPT_FOOTER), true);
   assert.match(turn.feedback?.phase ?? '', /^Restating .+ review with your decision$/);
 });

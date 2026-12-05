@@ -1,6 +1,3 @@
-export const PROMPT_FOOTER =
-  'Do not run any tasks in the background, but you are allowed to run tasks and shell commands in the foreground.';
-
 export function plannerPrompt(input: {
   readonly repositoryPath: string;
   readonly story: string;
@@ -11,7 +8,7 @@ export function plannerPrompt(input: {
   readonly programDesignPath: string;
   readonly uiBriefPath: string;
 }): string {
-  return withPromptFooter(`Create the complete implementation plan using the create-implementation-plan skill for this story using the engineering documents and UI brief.
+  return `Create the complete implementation plan using the create-implementation-plan skill for this story using the engineering documents and UI brief.
 
 Repository: ${input.repositoryPath}
 Story: ${input.story}
@@ -28,9 +25,5 @@ For this plan, omit mock-UI phases and repository documentation work. UI explora
 
 If you encounter consequential ambiguity, missing UI context, or inconsistency between the mocks, brief, and engineering documents, ask the human your questions and stop without writing index.md. The workflow waits for the human whenever index.md is missing.
 
-Write index.md last, only when you have no open questions and the complete plan is ready. Finish by reporting the entry plan path.`);
-}
-
-export function withPromptFooter(body: string): string {
-  return `${body}\n\n${PROMPT_FOOTER}`;
+Write index.md last, only when you have no open questions and the complete plan is ready. Finish by reporting the entry plan path.`;
 }

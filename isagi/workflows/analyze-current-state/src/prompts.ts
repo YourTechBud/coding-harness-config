@@ -1,8 +1,5 @@
 import { REVIEWER_ESCALATION_AND_CLOSURE, REVIEWER_RESTATEMENT_INSTRUCTIONS, WRITER_INPUT_POLICY } from 'isagi-workflow-common-graphs';
 
-export const PROMPT_FOOTER =
-  "Do not run any tasks/shell commands in the background, but you are allowed to run tasks and shell commands in the foreground.";
-
 const SUBAGENT_POLICY = "You may use sub-agents for any part of this work when that helps, and wait for them to finish before you respond.";
 
 const CURRENT_STATE_REVIEW_CONTRACT = `Review the artifact through each of these sections:
@@ -25,27 +22,25 @@ export function initialWriterPrompt(input: {
   readonly story: string;
   readonly artifactPath: string;
 }): string {
-  return withPromptFooter(`Analyze the current state of the repository for the supplied story and write the complete artifact at the requested path.
+  return `Analyze the current state of the repository for the supplied story and write the complete artifact at the requested path.
 
 Repository: ${input.repositoryPath}
 Story: ${input.story}
 Artifact path: ${input.artifactPath}
 
-Work unattended. Use the repository as evidence, make reasonable evidence-backed decisions when details are uncertain, and finish with the artifact ready for an independent review. ${WRITER_INPUT_POLICY} ${SUBAGENT_POLICY}`);
+Work unattended. Use the repository as evidence, make reasonable evidence-backed decisions when details are uncertain, and finish with the artifact ready for an independent review. ${WRITER_INPUT_POLICY} ${SUBAGENT_POLICY}`;
 }
 
 export function reviewToWriterPrompt(review: string): string {
-  return withPromptFooter(`Here is the review of the current-state analysis:
+  return `Here is the review of the current-state analysis:
 
 ${review}
 
-Evaluate every finding against the story and repository evidence. Update the artifact directly wherever the review improves its correctness, completeness, simplicity, or evidentiary support. Push back with concrete evidence when a finding is incorrect or would make the artifact worse. Finish with the artifact ready for another independent review. ${WRITER_INPUT_POLICY}`);
+Evaluate every finding against the story and repository evidence. Update the artifact directly wherever the review improves its correctness, completeness, simplicity, or evidentiary support. Push back with concrete evidence when a finding is incorrect or would make the artifact worse. Finish with the artifact ready for another independent review. ${WRITER_INPUT_POLICY}`;
 }
 
 export function retryWriterPrompt(): string {
-  return withPromptFooter(
-    `Resume the current-state analysis from the current conversation, worktree, and artifact. Reassess the original request against their current state, including whether any commands or delegated work from the previous turn are still running or have now completed. Preserve completed work, finish the requested writing or revision, verify the artifact, and provide a completed response for review. ${WRITER_INPUT_POLICY}`,
-  );
+  return `Resume the current-state analysis from the current conversation, worktree, and artifact. Reassess the original request against their current state, including whether any commands or delegated work from the previous turn are still running or have now completed. Preserve completed work, finish the requested writing or revision, verify the artifact, and provide a completed response for review. ${WRITER_INPUT_POLICY}`;
 }
 
 export function initialReviewerPrompt(input: {
@@ -53,7 +48,7 @@ export function initialReviewerPrompt(input: {
   readonly story: string;
   readonly artifactPath: string;
 }): string {
-  return withPromptFooter(`Independently review the current-state analysis from first principles.
+  return `Independently review the current-state analysis from first principles.
 
 Repository: ${input.repositoryPath}
 Story: ${input.story}
@@ -63,11 +58,11 @@ Inspect the repository directly. Give concrete, actionable findings with retriev
 
 ${CURRENT_STATE_REVIEW_CONTRACT}
 
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
 }
 
 export function writerToReviewerPrompt(writerResponse: string): string {
-  return withPromptFooter(`Here is the writer's response to your review:
+  return `Here is the writer's response to your review:
 
 ${writerResponse}
 
@@ -75,17 +70,13 @@ Re-review the current artifact from first principles. Verify claimed corrections
 
 ${CURRENT_STATE_REVIEW_CONTRACT}
 
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
 }
 
 export function restateReviewPrompt(): string {
-  return withPromptFooter(`${REVIEWER_RESTATEMENT_INSTRUCTIONS}
+  return `${REVIEWER_RESTATEMENT_INSTRUCTIONS}
 
 ${CURRENT_STATE_REVIEW_CONTRACT}
 
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
-}
-
-export function withPromptFooter(body: string): string {
-  return `${body}\n\n${PROMPT_FOOTER}`;
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
 }

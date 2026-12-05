@@ -39,9 +39,7 @@ export function implementerApprovalPrompt(phaseNumber: number, plannerTurn: stri
 ${plannerTurn}
 </planner_response>
 
-Implement the agreed phase according to this approval and the established conversation. You are working unattended. If unresolved questions or blockers arise, describe them and your current understanding in your response so the workflow can return them to the planner.
-
-Run tasks and shell commands in the foreground, not in the background.`;
+Implement the agreed phase according to this approval and the established conversation. You are working unattended. If unresolved questions or blockers arise, describe them and your current understanding in your response so the workflow can return them to the planner.`;
 }
 
 export function humanResolutionPrompt(phaseNumber: number, plannerTurn: string): string {
@@ -53,9 +51,7 @@ The planner's latest response follows:
 ${plannerTurn}
 </planner_response>
 
-Continue work on the phase according to this response and the established conversation. You are working unattended again. Include any further questions or blockers in your response for the workflow to forward to the planner.
-
-Run tasks and shell commands in the foreground, not in the background.`;
+Continue work on the phase according to this response and the established conversation. You are working unattended again. Include any further questions or blockers in your response for the workflow to forward to the planner.`;
 }
 
 function alignmentFooter(): string {
@@ -63,7 +59,6 @@ function alignmentFooter(): string {
 - Push back when you see a concrete correctness, scope, or complexity problem.
 - Flag or highlight major shortcomings or opportunities to simplify logic.
 - Clearly state your understanding.
-- Run tasks and shell commands in the foreground, not in the background.
 - Explicitly state when alignment is established and you are ready to begin implementation.
 - Begin implementation only when the planner explicitly approves it.`;
 }
@@ -90,7 +85,6 @@ Evaluate the implementer's current phase status. ${input.reviewComplete ? "Autom
 - Mention nuances only when they materially affect the current phase; keep later-phase obligations in the handoff.
 - Keep fallback logic to a minimum. Introduce new fallback logic only if absolutely necessary.
 - When the implementer's response contains any question or request for a decision, confirmation, or ratification, answer it and withhold both implementation and completion approval for this exchange, even if it is non-blocking or your answer settles it. Ask for the implementer's updated understanding and remaining questions. Approval becomes eligible only after a subsequent question-free implementer response. For an eligible completed phase, explicitly accept completion rather than approving implementation again.
-- Run tasks and shell commands in the foreground, not in the background.
 
 Explicitly state whether approval is withheld pending the implementer's response, implementation work is approved, or phase completion is accepted with no implementation changes. Ordinary questions, caveats, and disagreements that can be resolved through the planner–implementer exchange are not human escalations.
 

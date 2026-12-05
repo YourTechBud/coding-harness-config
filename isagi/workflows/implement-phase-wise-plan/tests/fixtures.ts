@@ -104,9 +104,8 @@ export function assertAlignmentBullets(prompt: string): void {
   assert.match(prompt, /Push back when you see a concrete correctness, scope, or complexity problem/);
   assert.match(prompt, /- Flag or highlight major shortcomings or opportunities to simplify logic/);
   assert.match(prompt, /- Clearly state your understanding/);
-  assert.match(prompt, /- Run tasks and shell commands in the foreground/);
   assert.match(prompt, /- Explicitly state when alignment is established/);
   assert.match(prompt, /- Begin implementation only when the planner explicitly approves it/);
-  assert.equal(prompt.split('\n').filter((line) => line.startsWith('- ')).length, 7);
+  assert.equal(prompt.split('\n').filter((line) => line.startsWith('- ')).length, 6);
   assert.doesNotMatch(prompt, /I want you to|my ideas|I explicitly say so/);
 }

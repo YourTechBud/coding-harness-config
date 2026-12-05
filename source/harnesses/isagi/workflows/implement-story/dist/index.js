@@ -1597,15 +1597,12 @@ var routingJudgment = {
 };
 
 // ../perform-code-review/src/prompts.ts
-var FOREGROUND = "Run tasks and shell commands in the foreground, not in the background.";
 function initialReviewerPrompt(context) {
   return `You are the reviewer in an Isagi code review workflow, working unattended. The workflow forwards your review to an implementer, who fixes findings or pushes back and replies to you. You decide when the loop ends, and the human sees your review only when you escalate.
 
 <review_request>
 ${context}
-</review_request>
-
-${FOREGROUND}`;
+</review_request>`;
 }
 function reviewToFixerPrompt(review, final) {
   const ending = final ? "This is the final turn: only Nits remain and no re-review follows. Report what you applied and what you left untouched." : "Report what you fixed, what you pushed back on and why, and any questions for the reviewer. The workflow sends your response to the reviewer, so put every question in it.";
@@ -1621,9 +1618,7 @@ ${review}
 - **Architectural Reflection:** a proposal, not a finding. Adopt it only as a deliberate call when it is in scope and clearly fits the plan. When it is beyond scope, structural, or in tension with the plan, push back and recommend capturing it as a follow-up.
 - Weigh every finding on its merits, and push back with your reasoning on anything overbearing, over-engineered, or beyond the actual scope instead of implementing it. A Blocker or Concern closes only when you fix it or the reviewer withdraws it.
 
-${ending}
-
-${FOREGROUND}`;
+${ending}`;
 }
 function fixerToReviewerPrompt(fixerResponse) {
   return `The implementer has responded to your review:
@@ -1640,16 +1635,12 @@ Run a re-review round:
 
 Report in your usual output format, adding a fix-verification result per prior finding (verified / incomplete / not done) and your adjudication per pushback (withdrawn / held).
 
-You have final authority on when this loop ends. When every Blocker and Concern is verified fixed or withdrawn, none is held, and nothing new beyond Nits emerged, end your response with the exact line **No re-review needed.** and state that the review loop is complete. Reserve that phrase for this situation so it stays a reliable signal that the loop is closed. Otherwise, end with exactly what must happen before the next round.
-
-${FOREGROUND}`;
+You have final authority on when this loop ends. When every Blocker and Concern is verified fixed or withdrawn, none is held, and nothing new beyond Nits emerged, end your response with the exact line **No re-review needed.** and state that the review loop is complete. Reserve that phrase for this situation so it stays a reliable signal that the loop is closed. Otherwise, end with exactly what must happen before the next round.`;
 }
 function restateReviewPrompt() {
   return `The human has responded to your escalation in this conversation and continued the workflow. Give the implementer your complete review with every decision from that discussion incorporated, in your usual output format. If you escalated before reviewing, perform the review now.
 
-The implementer has not seen this conversation, so the review must stand on its own: record each decision the human settled as binding, update or drop the findings those decisions resolve, and keep every other finding in full. Escalate again only what the human left unresolved.
-
-${FOREGROUND}`;
+The implementer has not seen this conversation, so the review must stand on its own: record each decision the human settled as binding, update or drop the findings those decisions resolve, and keep every other finding in full. Escalate again only what the human left unresolved.`;
 }
 
 // ../perform-code-review/src/graphs/fix-round.ts
@@ -1961,9 +1952,7 @@ function implementerApprovalPrompt(phaseNumber, plannerTurn) {
 ${plannerTurn}
 </planner_response>
 
-Implement the agreed phase according to this approval and the established conversation. You are working unattended. If unresolved questions or blockers arise, describe them and your current understanding in your response so the workflow can return them to the planner.
-
-Run tasks and shell commands in the foreground, not in the background.`;
+Implement the agreed phase according to this approval and the established conversation. You are working unattended. If unresolved questions or blockers arise, describe them and your current understanding in your response so the workflow can return them to the planner.`;
 }
 function humanResolutionPrompt(phaseNumber, plannerTurn) {
   return `The human has continued the workflow after resolving the planner's escalation for phase ${phaseNumber}.
@@ -1974,16 +1963,13 @@ The planner's latest response follows:
 ${plannerTurn}
 </planner_response>
 
-Continue work on the phase according to this response and the established conversation. You are working unattended again. Include any further questions or blockers in your response for the workflow to forward to the planner.
-
-Run tasks and shell commands in the foreground, not in the background.`;
+Continue work on the phase according to this response and the established conversation. You are working unattended again. Include any further questions or blockers in your response for the workflow to forward to the planner.`;
 }
 function alignmentFooter() {
   return `- Ask clarifying questions when the answer materially changes the current phase's implementation. State reasonable assumptions for routine details. Include every question for the planner in your response for workflow routing; do not use the askUserQuestion tool.
 - Push back when you see a concrete correctness, scope, or complexity problem.
 - Flag or highlight major shortcomings or opportunities to simplify logic.
 - Clearly state your understanding.
-- Run tasks and shell commands in the foreground, not in the background.
 - Explicitly state when alignment is established and you are ready to begin implementation.
 - Begin implementation only when the planner explicitly approves it.`;
 }
@@ -2005,7 +1991,6 @@ Evaluate the implementer's current phase status. ${input.reviewComplete ? "Autom
 - Mention nuances only when they materially affect the current phase; keep later-phase obligations in the handoff.
 - Keep fallback logic to a minimum. Introduce new fallback logic only if absolutely necessary.
 - When the implementer's response contains any question or request for a decision, confirmation, or ratification, answer it and withhold both implementation and completion approval for this exchange, even if it is non-blocking or your answer settles it. Ask for the implementer's updated understanding and remaining questions. Approval becomes eligible only after a subsequent question-free implementer response. For an eligible completed phase, explicitly accept completion rather than approving implementation again.
-- Run tasks and shell commands in the foreground, not in the background.
 
 Explicitly state whether approval is withheld pending the implementer's response, implementation work is approved, or phase completion is accepted with no implementation changes. Ordinary questions, caveats, and disagreements that can be resolved through the planner\u2013implementer exchange are not human escalations.
 
@@ -2794,9 +2779,8 @@ var planner = {
 };
 
 // src/prompts.ts
-var PROMPT_FOOTER = "Do not run any tasks in the background, but you are allowed to run tasks and shell commands in the foreground.";
 function plannerPrompt2(input) {
-  return withPromptFooter(`Create the complete implementation plan using the create-implementation-plan skill for this story using the engineering documents and UI brief.
+  return `Create the complete implementation plan using the create-implementation-plan skill for this story using the engineering documents and UI brief.
 
 Repository: ${input.repositoryPath}
 Story: ${input.story}
@@ -2813,12 +2797,7 @@ For this plan, omit mock-UI phases and repository documentation work. UI explora
 
 If you encounter consequential ambiguity, missing UI context, or inconsistency between the mocks, brief, and engineering documents, ask the human your questions and stop without writing index.md. The workflow waits for the human whenever index.md is missing.
 
-Write index.md last, only when you have no open questions and the complete plan is ready. Finish by reporting the entry plan path.`);
-}
-function withPromptFooter(body) {
-  return `${body}
-
-${PROMPT_FOOTER}`;
+Write index.md last, only when you have no open questions and the complete plan is ready. Finish by reporting the entry plan path.`;
 }
 
 // src/planning.ts

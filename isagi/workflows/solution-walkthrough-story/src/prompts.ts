@@ -9,7 +9,7 @@ export type PromptInput = {
   readonly audienceProfile: AudienceProfile;
 };
 
-const PREPARATION_FOOTER = 'Work unattended and finish the requested file in this turn. Do not run tasks or shell commands in the background, but you may run them in the foreground.';
+const PREPARATION_FOOTER = 'Work unattended and finish the requested file in this turn.';
 
 const PLAIN_LANGUAGE_STANDARD = 'Use direct, plain language. Lead with behavior or consequence, define unfamiliar terms before use, and keep exact identifiers where they add precision. Omit or merge material that does not change understanding.';
 

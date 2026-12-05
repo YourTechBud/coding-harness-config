@@ -2171,15 +2171,12 @@ var routingJudgment = {
 };
 
 // ../perform-code-review/src/prompts.ts
-var FOREGROUND = "Run tasks and shell commands in the foreground, not in the background.";
 function initialReviewerPrompt(context) {
   return `You are the reviewer in an Isagi code review workflow, working unattended. The workflow forwards your review to an implementer, who fixes findings or pushes back and replies to you. You decide when the loop ends, and the human sees your review only when you escalate.
 
 <review_request>
 ${context}
-</review_request>
-
-${FOREGROUND}`;
+</review_request>`;
 }
 function reviewToFixerPrompt(review, final) {
   const ending = final ? "This is the final turn: only Nits remain and no re-review follows. Report what you applied and what you left untouched." : "Report what you fixed, what you pushed back on and why, and any questions for the reviewer. The workflow sends your response to the reviewer, so put every question in it.";
@@ -2195,9 +2192,7 @@ ${review}
 - **Architectural Reflection:** a proposal, not a finding. Adopt it only as a deliberate call when it is in scope and clearly fits the plan. When it is beyond scope, structural, or in tension with the plan, push back and recommend capturing it as a follow-up.
 - Weigh every finding on its merits, and push back with your reasoning on anything overbearing, over-engineered, or beyond the actual scope instead of implementing it. A Blocker or Concern closes only when you fix it or the reviewer withdraws it.
 
-${ending}
-
-${FOREGROUND}`;
+${ending}`;
 }
 function fixerToReviewerPrompt(fixerResponse) {
   return `The implementer has responded to your review:
@@ -2214,16 +2209,12 @@ Run a re-review round:
 
 Report in your usual output format, adding a fix-verification result per prior finding (verified / incomplete / not done) and your adjudication per pushback (withdrawn / held).
 
-You have final authority on when this loop ends. When every Blocker and Concern is verified fixed or withdrawn, none is held, and nothing new beyond Nits emerged, end your response with the exact line **No re-review needed.** and state that the review loop is complete. Reserve that phrase for this situation so it stays a reliable signal that the loop is closed. Otherwise, end with exactly what must happen before the next round.
-
-${FOREGROUND}`;
+You have final authority on when this loop ends. When every Blocker and Concern is verified fixed or withdrawn, none is held, and nothing new beyond Nits emerged, end your response with the exact line **No re-review needed.** and state that the review loop is complete. Reserve that phrase for this situation so it stays a reliable signal that the loop is closed. Otherwise, end with exactly what must happen before the next round.`;
 }
 function restateReviewPrompt() {
   return `The human has responded to your escalation in this conversation and continued the workflow. Give the implementer your complete review with every decision from that discussion incorporated, in your usual output format. If you escalated before reviewing, perform the review now.
 
-The implementer has not seen this conversation, so the review must stand on its own: record each decision the human settled as binding, update or drop the findings those decisions resolve, and keep every other finding in full. Escalate again only what the human left unresolved.
-
-${FOREGROUND}`;
+The implementer has not seen this conversation, so the review must stand on its own: record each decision the human settled as binding, update or drop the findings those decisions resolve, and keep every other finding in full. Escalate again only what the human left unresolved.`;
 }
 
 // ../perform-code-review/src/graphs/fix-round.ts
@@ -2535,9 +2526,7 @@ function implementerApprovalPrompt(phaseNumber, plannerTurn) {
 ${plannerTurn}
 </planner_response>
 
-Implement the agreed phase according to this approval and the established conversation. You are working unattended. If unresolved questions or blockers arise, describe them and your current understanding in your response so the workflow can return them to the planner.
-
-Run tasks and shell commands in the foreground, not in the background.`;
+Implement the agreed phase according to this approval and the established conversation. You are working unattended. If unresolved questions or blockers arise, describe them and your current understanding in your response so the workflow can return them to the planner.`;
 }
 function humanResolutionPrompt(phaseNumber, plannerTurn) {
   return `The human has continued the workflow after resolving the planner's escalation for phase ${phaseNumber}.
@@ -2548,16 +2537,13 @@ The planner's latest response follows:
 ${plannerTurn}
 </planner_response>
 
-Continue work on the phase according to this response and the established conversation. You are working unattended again. Include any further questions or blockers in your response for the workflow to forward to the planner.
-
-Run tasks and shell commands in the foreground, not in the background.`;
+Continue work on the phase according to this response and the established conversation. You are working unattended again. Include any further questions or blockers in your response for the workflow to forward to the planner.`;
 }
 function alignmentFooter() {
   return `- Ask clarifying questions when the answer materially changes the current phase's implementation. State reasonable assumptions for routine details. Include every question for the planner in your response for workflow routing; do not use the askUserQuestion tool.
 - Push back when you see a concrete correctness, scope, or complexity problem.
 - Flag or highlight major shortcomings or opportunities to simplify logic.
 - Clearly state your understanding.
-- Run tasks and shell commands in the foreground, not in the background.
 - Explicitly state when alignment is established and you are ready to begin implementation.
 - Begin implementation only when the planner explicitly approves it.`;
 }
@@ -2579,7 +2565,6 @@ Evaluate the implementer's current phase status. ${input.reviewComplete ? "Autom
 - Mention nuances only when they materially affect the current phase; keep later-phase obligations in the handoff.
 - Keep fallback logic to a minimum. Introduce new fallback logic only if absolutely necessary.
 - When the implementer's response contains any question or request for a decision, confirmation, or ratification, answer it and withhold both implementation and completion approval for this exchange, even if it is non-blocking or your answer settles it. Ask for the implementer's updated understanding and remaining questions. Approval becomes eligible only after a subsequent question-free implementer response. For an eligible completed phase, explicitly accept completion rather than approving implementation again.
-- Run tasks and shell commands in the foreground, not in the background.
 
 Explicitly state whether approval is withheld pending the implementer's response, implementation work is approved, or phase completion is accepted with no implementation changes. Ordinary questions, caveats, and disagreements that can be resolved through the planner\u2013implementer exchange are not human escalations.
 
@@ -3368,9 +3353,8 @@ var planner = {
 };
 
 // ../implement-story/src/prompts.ts
-var PROMPT_FOOTER = "Do not run any tasks in the background, but you are allowed to run tasks and shell commands in the foreground.";
 function plannerPrompt2(input) {
-  return withPromptFooter(`Create the complete implementation plan using the create-implementation-plan skill for this story using the engineering documents and UI brief.
+  return `Create the complete implementation plan using the create-implementation-plan skill for this story using the engineering documents and UI brief.
 
 Repository: ${input.repositoryPath}
 Story: ${input.story}
@@ -3387,12 +3371,7 @@ For this plan, omit mock-UI phases and repository documentation work. UI explora
 
 If you encounter consequential ambiguity, missing UI context, or inconsistency between the mocks, brief, and engineering documents, ask the human your questions and stop without writing index.md. The workflow waits for the human whenever index.md is missing.
 
-Write index.md last, only when you have no open questions and the complete plan is ready. Finish by reporting the entry plan path.`);
-}
-function withPromptFooter(body) {
-  return `${body}
-
-${PROMPT_FOOTER}`;
+Write index.md last, only when you have no open questions and the complete plan is ready. Finish by reporting the entry plan path.`;
 }
 
 // ../implement-story/src/planning.ts
@@ -3686,81 +3665,6 @@ var reviewerJudgment = {
   effort: "low"
 };
 
-// ../analyze-current-state/src/prompts.ts
-var PROMPT_FOOTER2 = "Do not run any tasks/shell commands in the background, but you are allowed to run tasks and shell commands in the foreground.";
-var SUBAGENT_POLICY = "You may use sub-agents for any part of this work when that helps, and wait for them to finish before you respond.";
-var CURRENT_STATE_REVIEW_CONTRACT = `Review the artifact through each of these sections:
-
-- **Contradictions:** Claims that conflict with the story, repository behavior, tests, documentation, another part of the artifact, or stronger evidence. Distinguish a false claim from evidence that is merely incomplete.
-- **Important Simplifications:** Places where the artifact makes the current system more complex than the evidence supports, duplicates concepts, includes distracting detail, or can express the same decision-relevant truth more directly. Keep simplification descriptive; do not propose target architecture or program design.
-- **Missing Information:** Story outcomes, current flows, boundaries, contracts, state, failure behavior, constraints, uncertainty, or retrievable evidence that downstream architecture work would otherwise have to rediscover.
-- **Other Significant Issues:** Unsupported inferences, scope drift into future design, stale or weak evidence, misleading emphasis or organization, and conflicts with applicable engineering guidance that do not fit the sections above.
-
-For every finding, assign one severity and order findings by severity within each section:
-
-- **Blocker:** The artifact is materially false, internally incoherent, or likely to misdirect downstream architecture work. It must be corrected before the artifact can be accepted.
-- **Concern:** The issue materially weakens completeness, precision, simplicity, or evidentiary support. It should be corrected or resolved through an evidence-backed response.
-- **Optional:** A worthwhile local improvement that does not affect whether downstream architecture work can safely proceed.
-
-State "None." under a section with no findings. Consolidate findings with the same root cause. Give every Blocker and Concern concrete repository evidence and a clear correction target. Optional findings may coexist with closure; Blockers and Concerns may not.`;
-function initialWriterPrompt(input) {
-  return withPromptFooter2(`Analyze the current state of the repository for the supplied story and write the complete artifact at the requested path.
-
-Repository: ${input.repositoryPath}
-Story: ${input.story}
-Artifact path: ${input.artifactPath}
-
-Work unattended. Use the repository as evidence, make reasonable evidence-backed decisions when details are uncertain, and finish with the artifact ready for an independent review. ${WRITER_INPUT_POLICY} ${SUBAGENT_POLICY}`);
-}
-function reviewToWriterPrompt(review) {
-  return withPromptFooter2(`Here is the review of the current-state analysis:
-
-${review}
-
-Evaluate every finding against the story and repository evidence. Update the artifact directly wherever the review improves its correctness, completeness, simplicity, or evidentiary support. Push back with concrete evidence when a finding is incorrect or would make the artifact worse. Finish with the artifact ready for another independent review. ${WRITER_INPUT_POLICY}`);
-}
-function retryWriterPrompt() {
-  return withPromptFooter2(
-    `Resume the current-state analysis from the current conversation, worktree, and artifact. Reassess the original request against their current state, including whether any commands or delegated work from the previous turn are still running or have now completed. Preserve completed work, finish the requested writing or revision, verify the artifact, and provide a completed response for review. ${WRITER_INPUT_POLICY}`
-  );
-}
-function initialReviewerPrompt2(input) {
-  return withPromptFooter2(`Independently review the current-state analysis from first principles.
-
-Repository: ${input.repositoryPath}
-Story: ${input.story}
-Artifact path: ${input.artifactPath}
-
-Inspect the repository directly. Give concrete, actionable findings with retrievable evidence. Focus on whether the artifact is trustworthy and sufficient for downstream architecture work. ${SUBAGENT_POLICY}
-
-${CURRENT_STATE_REVIEW_CONTRACT}
-
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
-}
-function writerToReviewerPrompt(writerResponse) {
-  return withPromptFooter2(`Here is the writer's response to your review:
-
-${writerResponse}
-
-Re-review the current artifact from first principles. Verify claimed corrections directly, adjudicate pushback on its merits, and inspect the full artifact for remaining or newly introduced issues. Do not preserve a finding when the writer's evidence resolves it, and do not silently drop an unresolved finding.
-
-${CURRENT_STATE_REVIEW_CONTRACT}
-
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
-}
-function restateReviewPrompt2() {
-  return withPromptFooter2(`${REVIEWER_RESTATEMENT_INSTRUCTIONS}
-
-${CURRENT_STATE_REVIEW_CONTRACT}
-
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
-}
-function withPromptFooter2(body) {
-  return `${body}
-
-${PROMPT_FOOTER2}`;
-}
-
 // ../analyze-current-state/src/judgments.ts
 function latestAssistantTurnText3(history) {
   let finalAssistantIndex = -1;
@@ -3783,7 +3687,7 @@ function latestAssistantTurnText3(history) {
   return turn.length > 0 ? turn : null;
 }
 function writerRoutingPrompt(input) {
-  return withPromptFooter2(`You are an unattended routing judgment for a current-state-analysis writer.
+  return `You are an unattended routing judgment for a current-state-analysis writer.
 
 Artifact path: ${input.artifactPath}
 
@@ -3792,18 +3696,85 @@ Nonempty artifact file exists: ${input.artifactExists}
 Writer response:
 ${input.writerResponse}
 
-${WRITER_ROUTING_INSTRUCTIONS}`);
+${WRITER_ROUTING_INSTRUCTIONS}`;
 }
 function reviewerRoutingPrompt(input) {
-  return withPromptFooter2(`You are an unattended routing judgment for a current-state-analysis reviewer.
+  return `You are an unattended routing judgment for a current-state-analysis reviewer.
 
 Reviewer response:
 ${input.review}
 
-${REVIEWER_ROUTING_INSTRUCTIONS}`);
+${REVIEWER_ROUTING_INSTRUCTIONS}`;
 }
 function completeMessageText2(message) {
   return message.parts.filter((part) => part.type === "text" && part.state !== "streaming").map((part) => part.text).join("\n").trim();
+}
+
+// ../analyze-current-state/src/prompts.ts
+var SUBAGENT_POLICY = "You may use sub-agents for any part of this work when that helps, and wait for them to finish before you respond.";
+var CURRENT_STATE_REVIEW_CONTRACT = `Review the artifact through each of these sections:
+
+- **Contradictions:** Claims that conflict with the story, repository behavior, tests, documentation, another part of the artifact, or stronger evidence. Distinguish a false claim from evidence that is merely incomplete.
+- **Important Simplifications:** Places where the artifact makes the current system more complex than the evidence supports, duplicates concepts, includes distracting detail, or can express the same decision-relevant truth more directly. Keep simplification descriptive; do not propose target architecture or program design.
+- **Missing Information:** Story outcomes, current flows, boundaries, contracts, state, failure behavior, constraints, uncertainty, or retrievable evidence that downstream architecture work would otherwise have to rediscover.
+- **Other Significant Issues:** Unsupported inferences, scope drift into future design, stale or weak evidence, misleading emphasis or organization, and conflicts with applicable engineering guidance that do not fit the sections above.
+
+For every finding, assign one severity and order findings by severity within each section:
+
+- **Blocker:** The artifact is materially false, internally incoherent, or likely to misdirect downstream architecture work. It must be corrected before the artifact can be accepted.
+- **Concern:** The issue materially weakens completeness, precision, simplicity, or evidentiary support. It should be corrected or resolved through an evidence-backed response.
+- **Optional:** A worthwhile local improvement that does not affect whether downstream architecture work can safely proceed.
+
+State "None." under a section with no findings. Consolidate findings with the same root cause. Give every Blocker and Concern concrete repository evidence and a clear correction target. Optional findings may coexist with closure; Blockers and Concerns may not.`;
+function initialWriterPrompt(input) {
+  return `Analyze the current state of the repository for the supplied story and write the complete artifact at the requested path.
+
+Repository: ${input.repositoryPath}
+Story: ${input.story}
+Artifact path: ${input.artifactPath}
+
+Work unattended. Use the repository as evidence, make reasonable evidence-backed decisions when details are uncertain, and finish with the artifact ready for an independent review. ${WRITER_INPUT_POLICY} ${SUBAGENT_POLICY}`;
+}
+function reviewToWriterPrompt(review) {
+  return `Here is the review of the current-state analysis:
+
+${review}
+
+Evaluate every finding against the story and repository evidence. Update the artifact directly wherever the review improves its correctness, completeness, simplicity, or evidentiary support. Push back with concrete evidence when a finding is incorrect or would make the artifact worse. Finish with the artifact ready for another independent review. ${WRITER_INPUT_POLICY}`;
+}
+function retryWriterPrompt() {
+  return `Resume the current-state analysis from the current conversation, worktree, and artifact. Reassess the original request against their current state, including whether any commands or delegated work from the previous turn are still running or have now completed. Preserve completed work, finish the requested writing or revision, verify the artifact, and provide a completed response for review. ${WRITER_INPUT_POLICY}`;
+}
+function initialReviewerPrompt2(input) {
+  return `Independently review the current-state analysis from first principles.
+
+Repository: ${input.repositoryPath}
+Story: ${input.story}
+Artifact path: ${input.artifactPath}
+
+Inspect the repository directly. Give concrete, actionable findings with retrievable evidence. Focus on whether the artifact is trustworthy and sufficient for downstream architecture work. ${SUBAGENT_POLICY}
+
+${CURRENT_STATE_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
+}
+function writerToReviewerPrompt(writerResponse) {
+  return `Here is the writer's response to your review:
+
+${writerResponse}
+
+Re-review the current artifact from first principles. Verify claimed corrections directly, adjudicate pushback on its merits, and inspect the full artifact for remaining or newly introduced issues. Do not preserve a finding when the writer's evidence resolves it, and do not silently drop an unresolved finding.
+
+${CURRENT_STATE_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
+}
+function restateReviewPrompt2() {
+  return `${REVIEWER_RESTATEMENT_INSTRUCTIONS}
+
+${CURRENT_STATE_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
 }
 
 // ../analyze-current-state/src/graph.ts
@@ -3862,93 +3833,6 @@ var reviewerJudgment2 = {
   effort: "low"
 };
 
-// ../design-architecture/src/prompts.ts
-var PROMPT_FOOTER3 = "Do not run any tasks/shell commands in the background, but you are allowed to run tasks and shell commands in the foreground.";
-var WRITER_VERIFICATION_POLICY = `Settle every uncertainty the architecture depends on before handing it over, so that no factual question is left to be confirmed during implementation or the walkthrough. Wherever the design rests on behavior you have not verified, such as how a harness, library, framework, platform, or external tool actually behaves, or which of several readings of the evidence holds, dispatch sub-agents to resolve it empirically through targeted prototypes, captures, experiments, or source inspection, and wait for them to finish before you respond. Keep prototypes outside the repository's tracked code. Fold each result into the design and record what it established and how it was checked, so the reviewer can reproduce it. A question that evidence cannot settle, such as a tradeoff or a scope choice, belongs to the user as an explicit decision.`;
-var REVIEWER_VERIFICATION_POLICY = `Test the load-bearing claims yourself rather than accepting the writer's evidence at face value. Dispatch sub-agents to run your own prototypes, captures, or experiments wherever a claim the architecture depends on is unverified, weakly evidenced, or likely to behave differently in practice, and wait for them to finish before you respond. Base findings on what those checks show.`;
-var DESIGN_SCOPE = `The story defines the bounded scope through its acceptance criteria, provided contracts, and explicitly agreed design decisions. Treat initial thinking, plans, and other suggested approaches recorded in the story as strong starting suggestions rather than requirements, except where they record those binding commitments. Treat the current-state analysis as completed predecessor work to build on, correcting substantive factual flaws when necessary. Ground factual constraints in repository evidence. Prefer the simplest architecture that fulfills the binding scope; revise suggested approaches when a simpler one meets it. Keep behavior and edge-case coverage to what that scope requires. Surface any needed scope change as a decision for the user rather than adopting it unattended.`;
-var ARCHITECTURE_REVIEW_CONTRACT = `${DESIGN_SCOPE}
-
-Review the artifact through each of these sections:
-
-- **Contradictions:** Decisions or claims that conflict with the story, verified current-state facts, repository constraints, applicable engineering guidance, another architectural decision, or the architecture's own boundaries and flows. Distinguish repository facts from proposed design choices.
-- **Important Simplifications:** A simpler architecture that preserves the same story outcomes with fewer new components, abstractions, boundaries, state owners, or integration paths. Prefer existing extension seams and one clear source of authority. Explain which outcomes and quality drivers the simpler design preserves.
-- **Missing Architectural Decisions:** Unsettled ownership, responsibilities, dependency direction, major success or failure flows, state authority, compatibility or transition policy, quality drivers, risks, assumptions, or story traceability that would force program design to invent or revise the system shape.
-- **Other Significant Issues:** Feasibility problems, circular dependencies, duplicated authority, design choices presented as repository facts, unresolved branches passed downstream, weak evidence, inappropriate scope, and conflicts with applicable engineering guidance that do not fit the sections above.
-
-For every finding, assign one severity and order findings by severity within each section:
-
-- **Blocker:** The architecture cannot satisfy the story, contradicts a verified constraint, is internally incoherent, or would force downstream program design to replace the system shape. It must be corrected before acceptance.
-- **Concern:** The issue creates material complexity, ambiguity, weak rationale, a missing architectural decision, or an unmitigated risk. It should be corrected or resolved through an evidence-backed response.
-- **Optional:** A worthwhile local improvement that does not affect whether program design can safely proceed.
-
-Report a load-bearing fact that the artifact leaves unverified, or defers to implementation for confirmation, under **Missing Architectural Decisions** whenever a prototype or experiment could settle it now. State "None." under a section with no findings. Consolidate findings with the same root cause. Give every Blocker and Concern concrete evidence and a clear correction target. Optional findings may coexist with closure; Blockers and Concerns may not. Keep findings within the binding scope above. A departure from an initial suggestion recorded in the story alone is not a defect.
-
-Keep the review at the architecture boundary. Do not treat absent exact API signatures or routes, schema fields, concrete types, validation rules, detailed state machines, error taxonomies, algorithms, pseudocode, transaction or retry mechanics, or component-level collaboration as gaps unless their absence leaves ownership, boundary semantics, major behavior, or the system shape unresolved.`;
-function initialWriterPrompt2(input) {
-  return withPromptFooter3(`Design the target architecture for the supplied story and write the complete artifact at the requested path.
-
-Repository: ${input.repositoryPath}
-Story: ${input.story}
-Current-state analysis: ${input.currentStatePath}
-Architecture artifact path: ${input.artifactPath}
-
-${DESIGN_SCOPE}
-
-Work unattended. Preserve the story, use the current-state analysis and repository as evidence, and converge on one recommended system shape within the binding scope. Finish with the architecture artifact ready for an independent review, making any unresolved user decision explicit. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY} If architecture work exposes a substantive flaw in the current-state analysis, correct that predecessor artifact and keep both artifacts coherent.`);
-}
-function reviewToWriterPrompt2(review) {
-  return withPromptFooter3(`Here is the review of the target architecture:
-
-${review}
-
-${DESIGN_SCOPE}
-
-Evaluate every finding against the binding scope, current-state analysis, and repository evidence. Update the architecture artifact wherever the review improves its correctness, simplicity, coherence, or decision quality within that scope. Correct the current-state artifact only when resolving a substantive predecessor flaw. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect, expands the binding scope, treats a suggestion as a requirement, or would make the architecture worse. Finish with the artifacts ready for another independent review. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY}`);
-}
-function retryWriterPrompt2() {
-  return withPromptFooter3(
-    `Resume the architecture work from the current conversation, worktree, and artifacts. Reassess the original request against their current state, including whether any commands or delegated work from the previous turn are still running or have now completed. Preserve completed work, finish the requested writing or revision, verify the artifact, and provide a completed response for review. ${WRITER_INPUT_POLICY}`
-  );
-}
-function initialReviewerPrompt3(input) {
-  return withPromptFooter3(`Independently review the target architecture from first principles.
-
-Repository: ${input.repositoryPath}
-Story: ${input.story}
-Current-state analysis: ${input.currentStatePath}
-Architecture artifact path: ${input.artifactPath}
-
-Inspect the repository and predecessor artifact directly. Give concrete, actionable findings with retrievable evidence. Focus on whether the architecture is the simplest coherent system shape that satisfies the story and gives program design a stable boundary to elaborate. ${REVIEWER_VERIFICATION_POLICY}
-
-${ARCHITECTURE_REVIEW_CONTRACT}
-
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
-}
-function writerToReviewerPrompt2(writerResponse) {
-  return withPromptFooter3(`Here is the architecture writer's response to your review:
-
-${writerResponse}
-
-Re-review the current architecture from first principles. Verify claimed corrections directly, adjudicate pushback on its merits, inspect the current-state analysis wherever the architecture depends on it, and review the full architecture for remaining or newly introduced issues. Do not preserve a finding when the writer's evidence resolves it, and do not silently drop an unresolved finding. ${REVIEWER_VERIFICATION_POLICY}
-
-${ARCHITECTURE_REVIEW_CONTRACT}
-
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
-}
-function restateReviewPrompt3() {
-  return withPromptFooter3(`${REVIEWER_RESTATEMENT_INSTRUCTIONS}
-
-${ARCHITECTURE_REVIEW_CONTRACT}
-
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
-}
-function withPromptFooter3(body) {
-  return `${body}
-
-${PROMPT_FOOTER3}`;
-}
-
 // ../design-architecture/src/judgments.ts
 function latestAssistantTurnText4(history) {
   let finalAssistantIndex = -1;
@@ -3971,7 +3855,7 @@ function latestAssistantTurnText4(history) {
   return turn.length > 0 ? turn : null;
 }
 function writerRoutingPrompt2(input) {
-  return withPromptFooter3(`You are an unattended routing judgment for an architecture writer.
+  return `You are an unattended routing judgment for an architecture writer.
 
 Architecture artifact path: ${input.artifactPath}
 
@@ -3980,18 +3864,97 @@ Nonempty artifact file exists: ${input.artifactExists}
 Writer response:
 ${input.writerResponse}
 
-${WRITER_ROUTING_INSTRUCTIONS}`);
+${WRITER_ROUTING_INSTRUCTIONS}`;
 }
 function reviewerRoutingPrompt2(input) {
-  return withPromptFooter3(`You are an unattended routing judgment for an architecture reviewer.
+  return `You are an unattended routing judgment for an architecture reviewer.
 
 Reviewer response:
 ${input.review}
 
-${REVIEWER_ROUTING_INSTRUCTIONS}`);
+${REVIEWER_ROUTING_INSTRUCTIONS}`;
 }
 function completeMessageText3(message) {
   return message.parts.filter((part) => part.type === "text" && part.state !== "streaming").map((part) => part.text).join("\n").trim();
+}
+
+// ../design-architecture/src/prompts.ts
+var WRITER_VERIFICATION_POLICY = `Settle every uncertainty the architecture depends on before handing it over, so that no factual question is left to be confirmed during implementation or the walkthrough. Wherever the design rests on behavior you have not verified, such as how a harness, library, framework, platform, or external tool actually behaves, or which of several readings of the evidence holds, dispatch sub-agents to resolve it empirically through targeted prototypes, captures, experiments, or source inspection, and wait for them to finish before you respond. Keep prototypes outside the repository's tracked code. Fold each result into the design and record what it established and how it was checked, so the reviewer can reproduce it. A question that evidence cannot settle, such as a tradeoff or a scope choice, belongs to the user as an explicit decision.`;
+var REVIEWER_VERIFICATION_POLICY = `Test the load-bearing claims yourself rather than accepting the writer's evidence at face value. Dispatch sub-agents to run your own prototypes, captures, or experiments wherever a claim the architecture depends on is unverified, weakly evidenced, or likely to behave differently in practice, and wait for them to finish before you respond. Base findings on what those checks show.`;
+var DESIGN_SCOPE = `The story defines the bounded scope through its acceptance criteria, provided contracts, and explicitly agreed design decisions. Treat initial thinking, plans, and other suggested approaches recorded in the story as strong starting suggestions rather than requirements, except where they record those binding commitments. Treat the current-state analysis as completed predecessor work to build on, correcting substantive factual flaws when necessary. Ground factual constraints in repository evidence. Prefer the simplest architecture that fulfills the binding scope; revise suggested approaches when a simpler one meets it. Keep behavior and edge-case coverage to what that scope requires. Surface any needed scope change as a decision for the user rather than adopting it unattended.`;
+var ARCHITECTURE_REVIEW_CONTRACT = `${DESIGN_SCOPE}
+
+Review the artifact through each of these sections:
+
+- **Contradictions:** Decisions or claims that conflict with the story, verified current-state facts, repository constraints, applicable engineering guidance, another architectural decision, or the architecture's own boundaries and flows. Distinguish repository facts from proposed design choices.
+- **Important Simplifications:** A simpler architecture that preserves the same story outcomes with fewer new components, abstractions, boundaries, state owners, or integration paths. Prefer existing extension seams and one clear source of authority. Explain which outcomes and quality drivers the simpler design preserves.
+- **Missing Architectural Decisions:** Unsettled ownership, responsibilities, dependency direction, major success or failure flows, state authority, compatibility or transition policy, quality drivers, risks, assumptions, or story traceability that would force program design to invent or revise the system shape.
+- **Other Significant Issues:** Feasibility problems, circular dependencies, duplicated authority, design choices presented as repository facts, unresolved branches passed downstream, weak evidence, inappropriate scope, and conflicts with applicable engineering guidance that do not fit the sections above.
+
+For every finding, assign one severity and order findings by severity within each section:
+
+- **Blocker:** The architecture cannot satisfy the story, contradicts a verified constraint, is internally incoherent, or would force downstream program design to replace the system shape. It must be corrected before acceptance.
+- **Concern:** The issue creates material complexity, ambiguity, weak rationale, a missing architectural decision, or an unmitigated risk. It should be corrected or resolved through an evidence-backed response.
+- **Optional:** A worthwhile local improvement that does not affect whether program design can safely proceed.
+
+Report a load-bearing fact that the artifact leaves unverified, or defers to implementation for confirmation, under **Missing Architectural Decisions** whenever a prototype or experiment could settle it now. State "None." under a section with no findings. Consolidate findings with the same root cause. Give every Blocker and Concern concrete evidence and a clear correction target. Optional findings may coexist with closure; Blockers and Concerns may not. Keep findings within the binding scope above. A departure from an initial suggestion recorded in the story alone is not a defect.
+
+Keep the review at the architecture boundary. Do not treat absent exact API signatures or routes, schema fields, concrete types, validation rules, detailed state machines, error taxonomies, algorithms, pseudocode, transaction or retry mechanics, or component-level collaboration as gaps unless their absence leaves ownership, boundary semantics, major behavior, or the system shape unresolved.`;
+function initialWriterPrompt2(input) {
+  return `Design the target architecture for the supplied story and write the complete artifact at the requested path.
+
+Repository: ${input.repositoryPath}
+Story: ${input.story}
+Current-state analysis: ${input.currentStatePath}
+Architecture artifact path: ${input.artifactPath}
+
+${DESIGN_SCOPE}
+
+Work unattended. Preserve the story, use the current-state analysis and repository as evidence, and converge on one recommended system shape within the binding scope. Finish with the architecture artifact ready for an independent review, making any unresolved user decision explicit. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY} If architecture work exposes a substantive flaw in the current-state analysis, correct that predecessor artifact and keep both artifacts coherent.`;
+}
+function reviewToWriterPrompt2(review) {
+  return `Here is the review of the target architecture:
+
+${review}
+
+${DESIGN_SCOPE}
+
+Evaluate every finding against the binding scope, current-state analysis, and repository evidence. Update the architecture artifact wherever the review improves its correctness, simplicity, coherence, or decision quality within that scope. Correct the current-state artifact only when resolving a substantive predecessor flaw. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect, expands the binding scope, treats a suggestion as a requirement, or would make the architecture worse. Finish with the artifacts ready for another independent review. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY}`;
+}
+function retryWriterPrompt2() {
+  return `Resume the architecture work from the current conversation, worktree, and artifacts. Reassess the original request against their current state, including whether any commands or delegated work from the previous turn are still running or have now completed. Preserve completed work, finish the requested writing or revision, verify the artifact, and provide a completed response for review. ${WRITER_INPUT_POLICY}`;
+}
+function initialReviewerPrompt3(input) {
+  return `Independently review the target architecture from first principles.
+
+Repository: ${input.repositoryPath}
+Story: ${input.story}
+Current-state analysis: ${input.currentStatePath}
+Architecture artifact path: ${input.artifactPath}
+
+Inspect the repository and predecessor artifact directly. Give concrete, actionable findings with retrievable evidence. Focus on whether the architecture is the simplest coherent system shape that satisfies the story and gives program design a stable boundary to elaborate. ${REVIEWER_VERIFICATION_POLICY}
+
+${ARCHITECTURE_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
+}
+function writerToReviewerPrompt2(writerResponse) {
+  return `Here is the architecture writer's response to your review:
+
+${writerResponse}
+
+Re-review the current architecture from first principles. Verify claimed corrections directly, adjudicate pushback on its merits, inspect the current-state analysis wherever the architecture depends on it, and review the full architecture for remaining or newly introduced issues. Do not preserve a finding when the writer's evidence resolves it, and do not silently drop an unresolved finding. ${REVIEWER_VERIFICATION_POLICY}
+
+${ARCHITECTURE_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
+}
+function restateReviewPrompt3() {
+  return `${REVIEWER_RESTATEMENT_INSTRUCTIONS}
+
+${ARCHITECTURE_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
 }
 
 // ../design-architecture/src/graph.ts
@@ -4050,8 +4013,52 @@ var reviewerJudgment3 = {
   effort: "low"
 };
 
+// ../design-program/src/judgments.ts
+function latestAssistantTurnText5(history) {
+  let finalAssistantIndex = -1;
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    const message = history[index];
+    if (message?.role === "assistant" && completeMessageText4(message)) {
+      finalAssistantIndex = index;
+      break;
+    }
+  }
+  if (finalAssistantIndex < 0) return null;
+  let precedingUserIndex = -1;
+  for (let index = finalAssistantIndex - 1; index >= 0; index -= 1) {
+    if (history[index]?.role === "user") {
+      precedingUserIndex = index;
+      break;
+    }
+  }
+  const turn = history.slice(precedingUserIndex + 1, finalAssistantIndex + 1).filter((message) => message.role === "assistant").map(completeMessageText4).filter((text4) => text4.length > 0).join("\n\n").trim();
+  return turn.length > 0 ? turn : null;
+}
+function writerRoutingPrompt3(input) {
+  return `You are an unattended routing judgment for a program-design writer.
+
+Program-design artifact path: ${input.artifactPath}
+
+Nonempty artifact file exists: ${input.artifactExists}
+
+Writer response:
+${input.writerResponse}
+
+${WRITER_ROUTING_INSTRUCTIONS}`;
+}
+function reviewerRoutingPrompt3(input) {
+  return `You are an unattended routing judgment for a program-design reviewer.
+
+Reviewer response:
+${input.review}
+
+${REVIEWER_ROUTING_INSTRUCTIONS}`;
+}
+function completeMessageText4(message) {
+  return message.parts.filter((part) => part.type === "text" && part.state !== "streaming").map((part) => part.text).join("\n").trim();
+}
+
 // ../design-program/src/prompts.ts
-var PROMPT_FOOTER4 = "Do not run any tasks/shell commands in the background, but you are allowed to run tasks and shell commands in the foreground.";
 var WRITER_VERIFICATION_POLICY2 = `Settle every uncertainty the program design depends on before handing it over, so that no factual question is left to be confirmed during implementation or the walkthrough. Wherever the design rests on behavior you have not verified, such as how a harness, library, framework, platform, or external tool actually behaves, or which of several readings of the evidence holds, dispatch sub-agents to resolve it empirically through targeted prototypes, captures, experiments, or source inspection, and wait for them to finish before you respond. Keep prototypes outside the repository's tracked code. Fold each result into the design and record what it established and how it was checked, so the reviewer can reproduce it. A question that evidence cannot settle, such as a tradeoff or a scope choice, belongs to the user as an explicit decision.`;
 var REVIEWER_VERIFICATION_POLICY2 = `Test the load-bearing claims yourself rather than accepting the writer's evidence at face value. Dispatch sub-agents to run your own prototypes, captures, or experiments wherever a claim the program design depends on is unverified, weakly evidenced, or likely to behave differently in practice, and wait for them to finish before you respond. Base findings on what those checks show.`;
 var DESIGN_SCOPE2 = `The story defines the bounded scope through its acceptance criteria, provided contracts, and explicitly agreed design decisions. Treat initial thinking, plans, and other suggested approaches recorded in the story as strong starting suggestions rather than requirements, except where they record those binding commitments. The supplied architecture artifact is completed predecessor work to build on, not an initial suggestion to redesign. Preserve its system shape and decisions within the story's scope, correcting substantive flaws when necessary. Ground factual constraints in repository evidence. Prefer the simplest program design that fulfills the story's binding scope within that architecture. Keep behavior and edge-case coverage to what that scope requires. Surface any needed scope change as a decision for the user rather than adopting it unattended.`;
@@ -4076,7 +4083,7 @@ Keep the review at the program-design boundary. Exact changed contracts, load-be
 
 Review the program design from first principles and inspect the current architecture and current-state analysis wherever the design depends on them. Assess the current artifact set rather than attempting to reconstruct changes between review rounds or separately auditing predecessor artifacts beyond what the program design requires.`;
 function initialWriterPrompt3(input) {
-  return withPromptFooter4(`Design the program for the supplied story and write the complete artifact at the requested path.
+  return `Design the program for the supplied story and write the complete artifact at the requested path.
 
 Repository: ${input.repositoryPath}
 Story: ${input.story}
@@ -4086,24 +4093,22 @@ Program-design artifact path: ${input.artifactPath}
 
 ${DESIGN_SCOPE2}
 
-Work unattended. Preserve the story, use the predecessor artifacts and repository as evidence, and converge on one simple, maintainable program design with enough precision to implement the binding scope. Finish with the artifact ready for an independent review, making any unresolved user decision explicit. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY2} If program design exposes a substantive flaw in the current-state analysis or architecture, update the affected predecessor artifact and keep the artifact set coherent.`);
+Work unattended. Preserve the story, use the predecessor artifacts and repository as evidence, and converge on one simple, maintainable program design with enough precision to implement the binding scope. Finish with the artifact ready for an independent review, making any unresolved user decision explicit. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY2} If program design exposes a substantive flaw in the current-state analysis or architecture, update the affected predecessor artifact and keep the artifact set coherent.`;
 }
 function reviewToWriterPrompt3(review) {
-  return withPromptFooter4(`Here is the review of the program design:
+  return `Here is the review of the program design:
 
 ${review}
 
 ${DESIGN_SCOPE2}
 
-Evaluate every finding against the story's binding scope, current-state analysis, and repository evidence, building on the completed architecture. Update the program-design artifact wherever the review improves its correctness, simplicity, coherence, or decision quality within that scope. Correct a predecessor artifact only when resolving a substantive flaw. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect, expands the binding scope, treats a suggestion as a requirement, or would make the design worse. Finish with the current artifact set ready for another independent review. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY2}`);
+Evaluate every finding against the story's binding scope, current-state analysis, and repository evidence, building on the completed architecture. Update the program-design artifact wherever the review improves its correctness, simplicity, coherence, or decision quality within that scope. Correct a predecessor artifact only when resolving a substantive flaw. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect, expands the binding scope, treats a suggestion as a requirement, or would make the design worse. Finish with the current artifact set ready for another independent review. ${WRITER_INPUT_POLICY} ${WRITER_VERIFICATION_POLICY2}`;
 }
 function retryWriterPrompt3() {
-  return withPromptFooter4(
-    `Resume the program-design work from the current conversation, worktree, and artifacts. Reassess the original request against their current state, including whether any commands or delegated work from the previous turn are still running or have now completed. Preserve completed work, finish the requested writing or revision, verify the artifact, and provide a completed response for review. ${WRITER_INPUT_POLICY}`
-  );
+  return `Resume the program-design work from the current conversation, worktree, and artifacts. Reassess the original request against their current state, including whether any commands or delegated work from the previous turn are still running or have now completed. Preserve completed work, finish the requested writing or revision, verify the artifact, and provide a completed response for review. ${WRITER_INPUT_POLICY}`;
 }
 function initialReviewerPrompt4(input) {
-  return withPromptFooter4(`Independently review the program design from first principles.
+  return `Independently review the program design from first principles.
 
 Repository: ${input.repositoryPath}
 Story: ${input.story}
@@ -4115,10 +4120,10 @@ Inspect the repository and current artifacts directly. Give concrete, actionable
 
 ${PROGRAM_REVIEW_CONTRACT}
 
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
 }
 function writerToReviewerPrompt3(writerResponse) {
-  return withPromptFooter4(`Here is the program-design writer's response to your review:
+  return `Here is the program-design writer's response to your review:
 
 ${writerResponse}
 
@@ -4126,64 +4131,14 @@ Re-review the current program design from first principles. Reread the current a
 
 ${PROGRAM_REVIEW_CONTRACT}
 
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
 }
 function restateReviewPrompt4() {
-  return withPromptFooter4(`${REVIEWER_RESTATEMENT_INSTRUCTIONS}
+  return `${REVIEWER_RESTATEMENT_INSTRUCTIONS}
 
 ${PROGRAM_REVIEW_CONTRACT}
 
-${REVIEWER_ESCALATION_AND_CLOSURE}`);
-}
-function withPromptFooter4(body) {
-  return `${body}
-
-${PROMPT_FOOTER4}`;
-}
-
-// ../design-program/src/judgments.ts
-function latestAssistantTurnText5(history) {
-  let finalAssistantIndex = -1;
-  for (let index = history.length - 1; index >= 0; index -= 1) {
-    const message = history[index];
-    if (message?.role === "assistant" && completeMessageText4(message)) {
-      finalAssistantIndex = index;
-      break;
-    }
-  }
-  if (finalAssistantIndex < 0) return null;
-  let precedingUserIndex = -1;
-  for (let index = finalAssistantIndex - 1; index >= 0; index -= 1) {
-    if (history[index]?.role === "user") {
-      precedingUserIndex = index;
-      break;
-    }
-  }
-  const turn = history.slice(precedingUserIndex + 1, finalAssistantIndex + 1).filter((message) => message.role === "assistant").map(completeMessageText4).filter((text4) => text4.length > 0).join("\n\n").trim();
-  return turn.length > 0 ? turn : null;
-}
-function writerRoutingPrompt3(input) {
-  return withPromptFooter4(`You are an unattended routing judgment for a program-design writer.
-
-Program-design artifact path: ${input.artifactPath}
-
-Nonempty artifact file exists: ${input.artifactExists}
-
-Writer response:
-${input.writerResponse}
-
-${WRITER_ROUTING_INSTRUCTIONS}`);
-}
-function reviewerRoutingPrompt3(input) {
-  return withPromptFooter4(`You are an unattended routing judgment for a program-design reviewer.
-
-Reviewer response:
-${input.review}
-
-${REVIEWER_ROUTING_INSTRUCTIONS}`);
-}
-function completeMessageText4(message) {
-  return message.parts.filter((part) => part.type === "text" && part.state !== "streaming").map((part) => part.text).join("\n").trim();
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
 }
 
 // ../design-program/src/graph.ts
@@ -6252,7 +6207,7 @@ function escapeRegExp(value) {
 }
 
 // ../solution-walkthrough-story/src/prompts.ts
-var PREPARATION_FOOTER = "Work unattended and finish the requested file in this turn. Do not run tasks or shell commands in the background, but you may run them in the foreground.";
+var PREPARATION_FOOTER = "Work unattended and finish the requested file in this turn.";
 var PLAIN_LANGUAGE_STANDARD = "Use direct, plain language. Lead with behavior or consequence, define unfamiliar terms before use, and keep exact identifiers where they add precision. Omit or merge material that does not change understanding.";
 var DECK_EXPERIENCE = `Create a self-paced presentation whose main narrative is understandable at a glance. Each slide should feel like a composed presentation canvas rather than a document section. Show all primary content immediately; Next and Back move between slides and never reveal fragments within a slide. Keep exact contracts available without crowding the main narrative, using accessible details or dependable scrolling for optional evidence. Choose typography, composition, visual language, and representations that suit the material. Keep the result readable, responsive, non-overlapping, accessible, and coherent.`;
 var VISUAL_STORYTELLING_STANDARD = `Use diagrams as the primary explanation when the material is fundamentally relational, sequential, or stateful. Sequence, state, flow, dependency, and data-model diagrams are especially useful. Mermaid is available when it produces the cleanest result; render diagrams in the finished deck rather than showing their source. Reuse or evolve a diagram across adjacent slides when that preserves context. Do not substitute a grid of prose cards for a relationship that one clear diagram can show directly.`;

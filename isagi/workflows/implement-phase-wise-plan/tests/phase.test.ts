@@ -73,7 +73,7 @@ test('every non-complete implementer turn returns to the planner, including afte
   assert.match(prompt, /<implementer_response>\nImplementation started/);
   assert.match(prompt, /any question.*withhold both implementation and completion approval/);
   assert.match(prompt, /Approval becomes eligible only after a subsequent question-free implementer response/);
-  assert.equal(prompt.split('\n').filter((line) => line.startsWith('- ')).length, 8);
+  assert.equal(prompt.split('\n').filter((line) => line.startsWith('- ')).length, 7);
   assert.deepEqual(request.feedback, status('planner-reviewing'));
 });
 

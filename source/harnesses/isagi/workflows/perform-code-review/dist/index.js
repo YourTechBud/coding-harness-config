@@ -576,15 +576,12 @@ var routingJudgment = {
 };
 
 // src/prompts.ts
-var FOREGROUND = "Run tasks and shell commands in the foreground, not in the background.";
 function initialReviewerPrompt(context) {
   return `You are the reviewer in an Isagi code review workflow, working unattended. The workflow forwards your review to an implementer, who fixes findings or pushes back and replies to you. You decide when the loop ends, and the human sees your review only when you escalate.
 
 <review_request>
 ${context}
-</review_request>
-
-${FOREGROUND}`;
+</review_request>`;
 }
 function reviewToFixerPrompt(review, final) {
   const ending = final ? "This is the final turn: only Nits remain and no re-review follows. Report what you applied and what you left untouched." : "Report what you fixed, what you pushed back on and why, and any questions for the reviewer. The workflow sends your response to the reviewer, so put every question in it.";
@@ -600,9 +597,7 @@ ${review}
 - **Architectural Reflection:** a proposal, not a finding. Adopt it only as a deliberate call when it is in scope and clearly fits the plan. When it is beyond scope, structural, or in tension with the plan, push back and recommend capturing it as a follow-up.
 - Weigh every finding on its merits, and push back with your reasoning on anything overbearing, over-engineered, or beyond the actual scope instead of implementing it. A Blocker or Concern closes only when you fix it or the reviewer withdraws it.
 
-${ending}
-
-${FOREGROUND}`;
+${ending}`;
 }
 function fixerToReviewerPrompt(fixerResponse) {
   return `The implementer has responded to your review:
@@ -619,16 +614,12 @@ Run a re-review round:
 
 Report in your usual output format, adding a fix-verification result per prior finding (verified / incomplete / not done) and your adjudication per pushback (withdrawn / held).
 
-You have final authority on when this loop ends. When every Blocker and Concern is verified fixed or withdrawn, none is held, and nothing new beyond Nits emerged, end your response with the exact line **No re-review needed.** and state that the review loop is complete. Reserve that phrase for this situation so it stays a reliable signal that the loop is closed. Otherwise, end with exactly what must happen before the next round.
-
-${FOREGROUND}`;
+You have final authority on when this loop ends. When every Blocker and Concern is verified fixed or withdrawn, none is held, and nothing new beyond Nits emerged, end your response with the exact line **No re-review needed.** and state that the review loop is complete. Reserve that phrase for this situation so it stays a reliable signal that the loop is closed. Otherwise, end with exactly what must happen before the next round.`;
 }
 function restateReviewPrompt() {
   return `The human has responded to your escalation in this conversation and continued the workflow. Give the implementer your complete review with every decision from that discussion incorporated, in your usual output format. If you escalated before reviewing, perform the review now.
 
-The implementer has not seen this conversation, so the review must stand on its own: record each decision the human settled as binding, update or drop the findings those decisions resolve, and keep every other finding in full. Escalate again only what the human left unresolved.
-
-${FOREGROUND}`;
+The implementer has not seen this conversation, so the review must stand on its own: record each decision the human settled as binding, update or drop the findings those decisions resolve, and keep every other finding in full. Escalate again only what the human left unresolved.`;
 }
 
 // src/graphs/fix-round.ts
