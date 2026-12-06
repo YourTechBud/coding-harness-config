@@ -5189,8 +5189,8 @@ function g7(e) {
 // ../design-curriculum/src/constants.ts
 var curriculumDesigner = {
   harness: "antigravity",
-  model: "gemini-4-neon",
-  effort: "high"
+  model: "claude-opus-5-5",
+  effort: "medium"
 };
 
 // ../design-curriculum/src/contracts.ts
@@ -6193,7 +6193,7 @@ var guide = {
 };
 var lessonPlanner = {
   harness: "antigravity",
-  model: "gemini-4-neon",
+  model: "claude-opus-5-5",
   effort: "high"
 };
 var deckArchitect = {

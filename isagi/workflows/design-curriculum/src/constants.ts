@@ -1,5 +1,5 @@
 export const curriculumDesigner = {
   harness: 'antigravity',
-  model: 'gemini-4-neon',
-  effort: 'high',
+  model: 'claude-opus-5-5',
+  effort: 'medium',
 } as const;

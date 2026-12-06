@@ -349,8 +349,8 @@ async function failStep(ctx, feedback, diagnostic) {
 // src/constants.ts
 var curriculumDesigner = {
   harness: "antigravity",
-  model: "gemini-4-neon",
-  effort: "high"
+  model: "claude-opus-5-5",
+  effort: "medium"
 };
 
 // src/contracts.ts

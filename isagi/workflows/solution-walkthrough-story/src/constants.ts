@@ -20,7 +20,7 @@ export const guide = {
 
 export const lessonPlanner = {
   harness: 'antigravity',
-  model: 'gemini-4-neon',
+  model: 'claude-opus-5-5',
   effort: 'high',
 } satisfies AgentProfile;
 
