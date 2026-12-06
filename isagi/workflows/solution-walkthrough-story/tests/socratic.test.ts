@@ -38,9 +38,15 @@ test('Socratic mode plans the lesson, starts a Show Me guide, waits for Continue
 
     const discussing = await visit(graph, 'awaitDiscussion', harness.ctx, started.state, { kind: 'user_continue' });
     assert.equal(discussing.result.type === 'suspend' ? discussing.result.wait.kind : null, 'user_continue');
-    assert.equal(discussing.to, 'closeGuide');
+    assert.equal(discussing.to, 'amendSources');
 
-    const finished = await visit(graph, 'closeGuide', harness.ctx, discussing.state);
+    const amendment = subgraphParameters<AgentTurnParameters>(graph, 'amendSources', discussing.state);
+    assert.deepEqual(amendment.session, { kind: 'existing', agentSessionId: 11, paneId: 21 });
+    assert.match(amendment.prompt ?? '', /Amend .*architecture.* and .*program/);
+    const amended = visitSubgraph(graph, 'amendSources', discussing.state, agentTurnEnded({ agentSessionId: 11, paneId: 21 }));
+    assert.equal(amended.to, 'closeGuide');
+
+    const finished = await visit(graph, 'closeGuide', harness.ctx, amended.state);
     assert.equal(finished.to, 'completed');
     assert.deepEqual(harness.closedPanes, [20, 21]);
     assert.deepEqual(graph.outcomes.completed!.output(finished.state), {
@@ -71,6 +77,13 @@ test('an interrupted planner fails the walkthrough', () => {
   const interrupted = visitSubgraph(graph, 'planLesson', graph.init(destination('/workspace'), context()), agentTurnInterrupted({ agentSessionId: 10, paneId: 20 }));
   assert.equal(interrupted.to, 'failed');
   assert.match(interrupted.state.failure?.message ?? '', /Lesson planning failed/);
+});
+
+test('an interrupted amendment fails the walkthrough and leaves the guide open', () => {
+  const started = visitSubgraph(graph, 'startGuide', graph.init(destination('/workspace'), context()), agentTurnEnded({ agentSessionId: 11, paneId: 21 }));
+  const interrupted = visitSubgraph(graph, 'amendSources', started.state, agentTurnInterrupted({ agentSessionId: 11, paneId: 21 }));
+  assert.equal(interrupted.to, 'failed');
+  assert.match(interrupted.state.failure?.message ?? '', /Amending the design documents/);
 });
 
 test('every node has one edge and every destination is declared', () => {

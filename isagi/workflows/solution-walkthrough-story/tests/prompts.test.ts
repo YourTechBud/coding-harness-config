@@ -8,6 +8,7 @@ import {
   genericDeckShellPrompt,
   genericLessonPlanPrompt,
   genericSocraticPrompt,
+  socraticAmendmentPrompt,
   type PromptInput,
 } from '../src/prompts.js';
 import { walkthroughPaths } from '../src/paths.js';
@@ -79,4 +80,12 @@ test('Socratic guide teaches from the lesson plan toward the review calls at a w
   assert.match(prompt, /Show only the rows that changed/);
   assert.match(prompt, /State at most two such choices in a message/);
   assert.doesNotMatch(prompt, /Work unattended/);
+});
+
+test('Socratic amendment records settled decisions in the design documents and the story issue only when needed', () => {
+  const prompt = socraticAmendmentPrompt(input);
+  assert.match(prompt, new RegExp(`Amend ${sources.architecturePath} and ${sources.programDesignPath}`));
+  assert.match(prompt, /Story 42/);
+  assert.match(prompt, /GitHub issue/);
+  assert.match(prompt, /unchanged when nothing it covers changed/);
 });

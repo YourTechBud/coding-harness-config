@@ -10,15 +10,15 @@
     "version": "0.1.3"
   },
   "source": {
-    "sha256": "678749c7c6145cef8f885c0962304257d5bcd27171ea9e245628f3cbcf15951f"
+    "sha256": "9ac1b36be833efa184d54d7c362adc750fa840e0d391c51c69380579e2306680"
   },
   "artifact": {
     "entry": "dist/index.js",
-    "sha256": "551979aedef5295860ef7cc8b95747f1658b15aebc35418f94e75ad3b2ac71b8"
+    "sha256": "f2363bb6b915976f1e5d3f27c7b4eaf7cd977e9872631517f06dcb039b065bf5"
   },
   "structure": {
     "descriptorVersion": 2,
-    "sha256": "3247a825711fca6d7cf75c9b7cd0e251507f8bbfde5769c689c9853fabf2ff5c",
+    "sha256": "056bd1a39845f3de198a24c39051df828f8db259ea07c42936e4481d4dc8a3fa",
     "rootGraphKey": "SolutionWalkthroughStory",
     "graphCount": 8
   }

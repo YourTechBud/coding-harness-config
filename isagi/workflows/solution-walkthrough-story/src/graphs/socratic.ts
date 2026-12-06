@@ -13,7 +13,7 @@ import { agentTurn, failStep, ownedPane, type AgentTurnOutput } from 'isagi-work
 import { guide, lessonPlanner } from '../constants.js';
 import { assertExpectedFile } from '../contracts.js';
 import { lessonPlanExists } from '../curriculum-v3.js';
-import { genericLessonPlanPrompt, genericSocraticPrompt } from '../prompts.js';
+import { genericLessonPlanPrompt, genericSocraticPrompt, socraticAmendmentPrompt } from '../prompts.js';
 import { SHOW_ME_MODIFIER, errorText, must, promptInput, type Failed, type Failure, type SocraticCompleted, type WalkthroughContext } from './context.js';
 
 export type SocraticOutput = SocraticCompleted | Failed;
@@ -24,21 +24,24 @@ type State = {
   readonly lessonPlanReady: boolean;
   readonly planner: AgentTurnOutput | null;
   readonly turn: AgentTurnOutput | null;
+  readonly amendment: AgentTurnOutput | null;
   readonly failure: Failure | null;
 };
 
 // A planner sequences the approved curriculum into a lesson plan (reused when one exists), then a
-// guide teaches from it with the user until they press Continue.
+// guide teaches from it with the user until they press Continue. The guide then amends the design
+// documents and the story's issue with what the walkthrough settled.
 export const WalkthroughSocraticGraph = createGraph<State, {}, WalkthroughContext, SocraticOutput>({
   key: 'WalkthroughSocratic',
   title: 'Socratic walkthrough',
-  init: (destination, context) => ({ repositoryPath: destination.worktreePath, context, lessonPlanReady: false, planner: null, turn: null, failure: null }),
+  init: (destination, context) => ({ repositoryPath: destination.worktreePath, context, lessonPlanReady: false, planner: null, turn: null, amendment: null, failure: null }),
   state: {
     repositoryPath: reduce.replace<string>(),
     context: reduce.replace<WalkthroughContext>(),
     lessonPlanReady: reduce.replace<boolean>(),
     planner: reduce.replace<AgentTurnOutput | null>(),
     turn: reduce.replace<AgentTurnOutput | null>(),
+    amendment: reduce.replace<AgentTurnOutput | null>(),
     failure: reduce.replace<Failure | null>(),
   },
   entry: 'inspectLessonPlan',
@@ -84,9 +87,20 @@ export const WalkthroughSocraticGraph = createGraph<State, {}, WalkthroughContex
     }),
 
     awaitDiscussion: operation<State, State>(async (ctx) => {
-      await ctx.setUiFeedback({ phase: 'Socratic walkthrough in progress', message: 'Continue the discussion in the guide pane. Press workflow Continue when you are finished.' });
+      await ctx.setUiFeedback({ phase: 'Socratic walkthrough in progress', message: 'Continue the discussion in the guide pane. Press workflow Continue when you are finished; the guide will then amend the design documents and the story issue if needed.' });
       return suspend({ wait: wait.userContinue() });
     }, { title: 'Wait for the discussion to finish' }),
+
+    amendSources: agentTurn<State, State>({
+      title: 'Amend the design documents and story',
+      parameters: (state) => ({
+        label: 'Walkthrough amendment',
+        session: { kind: 'existing', ...must(state.turn, 'guide turn').agent },
+        prompt: socraticAmendmentPrompt(promptInput(state)),
+        feedback: { phase: 'Amending design documents', message: 'The guide is recording what the walkthrough settled in the design documents and the story issue.' },
+      }),
+      onResult: (_state, amendment) => ({ amendment }),
+    }),
 
     closeGuide: operation<State, State>(async (ctx, state) => {
       await ctx.closePane(ownedPane(must(state.turn, 'guide turn').agent));
@@ -120,9 +134,18 @@ export const WalkthroughSocraticGraph = createGraph<State, {}, WalkthroughContex
     }),
     afterAwaitDiscussion: edge<State, State>({
       from: 'awaitDiscussion',
-      to: ['closeGuide'],
+      to: ['amendSources'],
       choose: (_state, event) => {
         if (event.kind !== 'user_continue') throw new Error(`The Socratic walkthrough resumed with an unexpected ${event.kind} event.`);
+        return { to: 'amendSources' };
+      },
+    }),
+    afterAmendSources: edge<State, State>({
+      from: 'amendSources',
+      to: ['closeGuide', 'failed'],
+      choose: (state) => {
+        const amendment = must(state.amendment, 'amendment turn');
+        if (amendment.outcome === 'interrupted') return { to: 'failed', update: { failure: { message: 'Amending the design documents after the walkthrough failed. The guide pane remains open.', diagnostic: amendment.reason } } };
         return { to: 'closeGuide' };
       },
     }),

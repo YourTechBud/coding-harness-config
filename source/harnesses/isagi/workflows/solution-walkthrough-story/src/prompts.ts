@@ -231,3 +231,13 @@ How to teach it:
 
 Use direct, plain language. Use the Show Me skill when a focused representation materially helps.`;
 }
+
+export function socraticAmendmentPrompt(input: PromptInput): string {
+  return `The walkthrough is finished. Bring the story's sources of truth in line with what we settled in it, so implementation starts from them.
+
+Amend ${input.sources.architecturePath} and ${input.sources.programDesignPath} with the decisions and requested changes in your ledger, as settled at the approval stop. Make targeted edits that fit each document's existing structure.
+
+Then check the story: ${input.story}. If it is a GitHub issue and a decision changed what it states, such as its scope, acceptance criteria, or what it defers to later stories, update the issue by adding a comment to match.
+
+Leave a document or the issue unchanged when nothing it covers changed. Finish by saying what you updated, or that nothing needed to change.`;
+}

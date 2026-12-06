@@ -1829,6 +1829,15 @@ How to teach it:
 
 Use direct, plain language. Use the Show Me skill when a focused representation materially helps.`;
 }
+function socraticAmendmentPrompt(input) {
+  return `The walkthrough is finished. Bring the story's sources of truth in line with what we settled in it, so implementation starts from them.
+
+Amend ${input.sources.architecturePath} and ${input.sources.programDesignPath} with the decisions and requested changes in your ledger, as settled at the approval stop. Make targeted edits that fit each document's existing structure.
+
+Then check the story: ${input.story}. If it is a GitHub issue and a decision changed what it states, such as its scope, acceptance criteria, or what it defers to later stories, update the issue by adding a comment to match.
+
+Leave a document or the issue unchanged when nothing it covers changed. Finish by saying what you updated, or that nothing needed to change.`;
+}
 
 // src/graphs/deck-neighborhoods.ts
 var WalkthroughDeckNeighborhoodsGraph = m({
@@ -2083,13 +2092,14 @@ var WalkthroughDeckPlanGraph = m({
 var WalkthroughSocraticGraph = m({
   key: "WalkthroughSocratic",
   title: "Socratic walkthrough",
-  init: (destination, context) => ({ repositoryPath: destination.worktreePath, context, lessonPlanReady: false, planner: null, turn: null, failure: null }),
+  init: (destination, context) => ({ repositoryPath: destination.worktreePath, context, lessonPlanReady: false, planner: null, turn: null, amendment: null, failure: null }),
   state: {
     repositoryPath: c.replace(),
     context: c.replace(),
     lessonPlanReady: c.replace(),
     planner: c.replace(),
     turn: c.replace(),
+    amendment: c.replace(),
     failure: c.replace()
   },
   entry: "inspectLessonPlan",
@@ -2131,9 +2141,19 @@ var WalkthroughSocraticGraph = m({
       onResult: (_state, turn) => ({ turn })
     }),
     awaitDiscussion: l(async (ctx) => {
-      await ctx.setUiFeedback({ phase: "Socratic walkthrough in progress", message: "Continue the discussion in the guide pane. Press workflow Continue when you are finished." });
+      await ctx.setUiFeedback({ phase: "Socratic walkthrough in progress", message: "Continue the discussion in the guide pane. Press workflow Continue when you are finished; the guide will then amend the design documents and the story issue if needed." });
       return _({ wait: y.userContinue() });
     }, { title: "Wait for the discussion to finish" }),
+    amendSources: agentTurn({
+      title: "Amend the design documents and story",
+      parameters: (state) => ({
+        label: "Walkthrough amendment",
+        session: { kind: "existing", ...must(state.turn, "guide turn").agent },
+        prompt: socraticAmendmentPrompt(promptInput(state)),
+        feedback: { phase: "Amending design documents", message: "The guide is recording what the walkthrough settled in the design documents and the story issue." }
+      }),
+      onResult: (_state, amendment) => ({ amendment })
+    }),
     closeGuide: l(async (ctx, state) => {
       await ctx.closePane(ownedPane(must(state.turn, "guide turn").agent));
       return g();
@@ -2166,9 +2186,18 @@ var WalkthroughSocraticGraph = m({
     }),
     afterAwaitDiscussion: f({
       from: "awaitDiscussion",
-      to: ["closeGuide"],
+      to: ["amendSources"],
       choose: (_state, event) => {
         if (event.kind !== "user_continue") throw new Error(`The Socratic walkthrough resumed with an unexpected ${event.kind} event.`);
+        return { to: "amendSources" };
+      }
+    }),
+    afterAmendSources: f({
+      from: "amendSources",
+      to: ["closeGuide", "failed"],
+      choose: (state) => {
+        const amendment = must(state.amendment, "amendment turn");
+        if (amendment.outcome === "interrupted") return { to: "failed", update: { failure: { message: "Amending the design documents after the walkthrough failed. The guide pane remains open.", diagnostic: amendment.reason } } };
         return { to: "closeGuide" };
       }
     }),
