@@ -1,5 +1,5 @@
 export type TargetName = "opencode" | "pi" | "claude" | "codex" | "antigravity";
-export type AssetKind = "skill" | "command" | "agent";
+export type AssetKind = "skill" | "agent";
 
 export type Frontmatter = Record<string, unknown>;
 
@@ -25,4 +25,4 @@ export interface Asset {
 }
 
 export const TARGETS: TargetName[] = ["opencode", "pi", "claude", "codex", "antigravity"];
-export const KINDS: AssetKind[] = ["skill", "command", "agent"];
+export const KINDS: AssetKind[] = ["skill", "agent"];

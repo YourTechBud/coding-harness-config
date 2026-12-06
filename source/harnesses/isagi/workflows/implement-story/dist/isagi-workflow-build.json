@@ -10,11 +10,11 @@
     "version": "0.1.3"
   },
   "source": {
-    "sha256": "0690b5259d2da0d979e48921df96585498a30d11d45831f12471f9880492cd64"
+    "sha256": "2266e8a9a23eb40096e9668b9a67fd964c16a5aae2f9434c8038f7263b413874"
   },
   "artifact": {
     "entry": "dist/index.js",
-    "sha256": "a15ff8c64a71c07fee119b4df6cabee34b03f4f9208a1b9503acf3f3348e1e0b"
+    "sha256": "a4624f108e9db9d0e62f112ff13d9fbb06667649418008aed48adcca82c9b97c"
   },
   "structure": {
     "descriptorVersion": 2,

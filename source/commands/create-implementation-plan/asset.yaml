@@ -1,9 +1,0 @@
-kind: command
-frontmatter:
-  description: Create a phase-wise implementation plan
-targets:
-  opencode: {}
-  pi: {}
-  claude: {}
-  codex: {}
-  antigravity: {}

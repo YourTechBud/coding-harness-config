@@ -1,0 +1,17 @@
+kind: skill
+frontmatter:
+  description: Create a phase-wise implementation plan from the current alignment session. Invoke only when explicitly asked to create an implementation plan.
+targets:
+  opencode: {}
+  pi:
+    frontmatter:
+      disable-model-invocation: true
+  claude:
+    frontmatter:
+      disable-model-invocation: true
+  codex:
+    policy:
+      allow_implicit_invocation: false
+  antigravity:
+    frontmatter:
+      disable-model-invocation: true

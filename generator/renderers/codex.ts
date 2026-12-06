@@ -51,16 +51,15 @@ export function renderCodex(asset: Asset, target: TargetConfig): Array<{ path: s
   const { frontmatter, policy, body } = common(asset, target);
   requireDescription(frontmatter, `${asset.kind}:${asset.id}:codex`);
 
-  if (asset.kind === "skill" || asset.kind === "command") {
-    const skillPolicy = asset.kind === "command" ? { ...policy, allow_implicit_invocation: false } : policy;
+  if (asset.kind === "skill") {
     const rendered = orderedFrontmatter({ ...frontmatter, name: asset.id }, ["name", "description"]);
     const skillDir = path.join("codex", "skills", asset.id);
     const files: Array<{ path: string; content: string; extrasDir?: string }> = [
       { path: path.join(skillDir, "SKILL.md"), content: renderMarkdown(rendered, body), extrasDir: skillDir },
     ];
 
-    if (Object.keys(skillPolicy).length > 0 || implicitInvocationDisabled(skillPolicy)) {
-      files.push({ path: path.join(skillDir, "agents", "openai.yaml"), content: openAiYaml(skillPolicy) });
+    if (Object.keys(policy).length > 0 || implicitInvocationDisabled(policy)) {
+      files.push({ path: path.join(skillDir, "agents", "openai.yaml"), content: openAiYaml(policy) });
     }
 
     return files;

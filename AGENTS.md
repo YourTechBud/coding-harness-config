@@ -6,8 +6,7 @@ This repo holds the configuration for various coding harnesses like OpenCode, Pi
 
 Canonical source
 
-- `source/skills`: Canonical skill assets. Each asset has `asset.yaml` for metadata/frontmatter and `body.md` for the prompt body.
-- `source/commands`: Canonical command/prompt assets. OpenCode commands and Pi prompts are generated from here; Claude, Codex, and Antigravity receive these as skills with model auto-invocation disabled by default where appropriate.
+- `source/skills`: Canonical skill assets. There are no commands or prompts: anything invoked by name is a skill, with model auto-invocation disabled per target when it should run only on explicit request. Skill bodies never use `$ARGUMENTS`; the model reads the user's request from the conversation. Each asset has `asset.yaml` for metadata/frontmatter and `body.md` for the prompt body.
 - `source/agents`: Canonical agent/subagent assets.
 - `source/harnesses`: Handwritten harness config that is copied into generated harness directories.
 - `source/instructions`: Plain Markdown common instructions, generated in alphabetical filename order and installed only by explicit opt-in.
@@ -40,12 +39,12 @@ Isagi specific config
 
 - ALl Isagi workflows is present in `source/harnesses/isagi/workflows`.
 
-## Rules for authoring sources (like skills, commands, subagents, workflows)
+## Rules for authoring sources (like skills, subagents, workflows)
 
 - Always load the prompting guides:
   - Fable 5.2: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2
   - GPT 6.2: https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra
 - Always lean in to trust the model's intelligence to follow intent.
 - We always keep decision making and critical thinking to be the responsiblity of the user. Never delegate thinking to agents
-- In all prompts, skills, commands, agents we write, describe the behavior and outcome we want. Use negative instructions only for genuine constraints or demonstrated failure modes—not as residue from the previous skill.
+- In all prompts, skills, agents we write, describe the behavior and outcome we want. Use negative instructions only for genuine constraints or demonstrated failure modes—not as residue from the previous skill.
 - Never wrap sentences

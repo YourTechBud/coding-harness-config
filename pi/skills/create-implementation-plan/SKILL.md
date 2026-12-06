@@ -1,14 +1,10 @@
 ---
-description: Create a phase-wise implementation plan
+name: create-implementation-plan
+description: Create a phase-wise implementation plan from the current alignment session. Invoke only when explicitly asked to create an implementation plan.
+disable-model-invocation: true
 ---
 
-Create a complete implementation plan from the current alignment session. The plan will be read by fresh implementers and reviewers with no access to this conversation, so it must preserve the intent and decisions they cannot recover elsewhere while pointing them to repository knowledge they can inspect themselves.
-
-<remarks>
-$ARGUMENTS
-</remarks>
-
-If `<remarks>` is non-empty, treat it as the user's focus, scope, or emphasis.
+An implementation plan turns an alignment session into a complete draft for fresh implementers and reviewers who have no access to that conversation. It must preserve the intent and decisions they cannot recover elsewhere while pointing them to repository knowledge they can inspect themselves.
 
 ## Ground before writing
 
@@ -21,7 +17,7 @@ Sort information deliberately:
 - Reference code by file and symbol or concept, not line number.
 - Redact secrets, credentials, PII, and other sensitive values.
 
-Ask only about consequential gaps that repository inspection cannot resolve and for which choosing an answer would materially change the plan. Always surface a proposed public/API, wire-format, or database-schema break before committing to it. Otherwise, make a grounded recommendation, state material assumptions in the plan, and keep moving. Do not turn plan creation into a walkthrough; the goal of this command is the complete draft artifact.
+Ask only about consequential gaps that repository inspection cannot resolve and for which choosing an answer would materially change the plan. Always surface a proposed public/API, wire-format, or database-schema break before committing to it. Otherwise, make a grounded recommendation, state material assumptions in the plan, and keep moving. Plan creation produces the complete draft artifact rather than a walkthrough.
 
 ## Architectural stance
 
@@ -35,7 +31,7 @@ Plan repository documentation updates only when explicitly requested, within the
 
 ## Output layout
 
-When the remarks specify an explicit plan directory, use it exactly. It may already contain an `artifacts/` directory; preserve those inputs and write the plan files beside it. Refuse to overwrite an existing `index.md` or phase file.
+When the user specifies an explicit plan directory, use it exactly. It may already contain an `artifacts/` directory; preserve those inputs and write the plan files beside it. Refuse to overwrite an existing `index.md` or phase file.
 
 Otherwise, write the plan under `scratch/plans/<slug>/`, where `<slug>` is short, descriptive, and kebab-case:
 

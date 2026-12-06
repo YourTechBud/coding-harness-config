@@ -1,17 +1,11 @@
 ---
 name: authoring-skills
-description: Author a structurally valid skill from requirements already settled in the conversation
+description: Author a structurally valid skill from requirements already settled in the conversation. Invoke only when explicitly asked to author a skill.
 ---
 
 # Authoring Skills
 
-Author the skill now from the behavior, boundaries, and decisions already established in the conversation and any supplied specification.
-
-User-supplied authoring request:
-
-[Arguments supplied by the user]
-
-Treat the established decisions as the source of truth. Resolve details from the conversation, supplied materials, repository instructions, and target harness conventions before asking the user; ask only when a missing decision materially changes the skill and cannot be recovered from context.
+A skill encodes behavior, boundaries, and decisions that were already established in the conversation or a supplied specification. Treat those established decisions as the source of truth. Resolve details from the conversation, supplied materials, repository instructions, and target harness conventions before asking the user; ask only when a missing decision materially changes the skill and cannot be recovered from context.
 
 ## Guidance
 

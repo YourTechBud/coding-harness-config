@@ -1,0 +1,17 @@
+kind: skill
+frontmatter:
+  description: Author a structurally valid skill from requirements already settled in the conversation. Invoke only when explicitly asked to author a skill.
+targets:
+  opencode: {}
+  pi:
+    frontmatter:
+      disable-model-invocation: true
+  claude:
+    frontmatter:
+      disable-model-invocation: true
+  codex:
+    policy:
+      allow_implicit_invocation: false
+  antigravity:
+    frontmatter:
+      disable-model-invocation: true

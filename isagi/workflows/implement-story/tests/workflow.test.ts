@@ -39,7 +39,7 @@ test('parameters use the singular story pack and default every implementation ch
 test('spawns the existing planner prompt with every explicit artifact path', () => {
   const turn = subgraphParameters<AgentTurnParameters>(PlanningGraph, 'writePlan', PlanningGraph.init(destination('/workspace'), { story, artifacts, plan }));
   assert.deepEqual(turn.session, { kind: 'spawn', ...planner });
-  assert.deepEqual(turn.modifiers, [{ kind: 'command', name: 'create-implementation-plan' }]);
+  assert.deepEqual(turn.modifiers, [{ kind: 'skill', name: 'create-implementation-plan' }]);
   const prompt = turn.prompt ?? '';
   assert.match(prompt, /omit mock-UI phases and repository documentation work, including ADRs and skill changes, which are handled later in the workflow/);
   assert.match(prompt, /Write index.md last/);

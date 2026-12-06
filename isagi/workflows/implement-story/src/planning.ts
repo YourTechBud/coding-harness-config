@@ -64,7 +64,7 @@ export const PlanningGraph = createGraph<State, {}, PlanningParameters, Planning
       parameters: (state) => ({
         label: 'Implementation planner',
         session: { kind: 'spawn', ...planner },
-        modifiers: [{ kind: 'command', name: 'create-implementation-plan' }],
+        modifiers: [{ kind: 'skill', name: 'create-implementation-plan' }],
         prompt: plannerPrompt({
           repositoryPath: state.repositoryPath,
           story: state.story,

@@ -18,10 +18,6 @@ export function renderPi(asset: Asset, target: TargetConfig): Array<{ path: stri
     return [{ path: path.join("pi", "skills", asset.id, "SKILL.md"), content: renderMarkdown(rendered, body), extrasDir: path.join("pi", "skills", asset.id) }];
   }
 
-  if (asset.kind === "command") {
-    return [{ path: path.join("pi", "prompts", `${asset.id}.md`), content: renderMarkdown(orderedFrontmatter(frontmatter, ["description", "argument-hint"]), body) }];
-  }
-
   const rendered = orderedFrontmatter({ ...frontmatter, name: asset.id }, ["name", "description", "model", "thinkingLevel"]);
   return [{ path: path.join("pi", "agents", `${asset.id}.md`), content: renderMarkdown(rendered, body) }];
 }
