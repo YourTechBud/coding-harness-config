@@ -1,9 +1,0 @@
-kind: command
-frontmatter:
-  description: Use Socratic teaching to walk through and revise an implementation plan until its load-bearing design is understood, challenged, and internally consistent
-targets:
-  opencode: {}
-  pi: {}
-  claude: {}
-  codex: {}
-  antigravity: {}
