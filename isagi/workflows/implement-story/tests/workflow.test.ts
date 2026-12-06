@@ -41,7 +41,7 @@ test('spawns the existing planner prompt with every explicit artifact path', () 
   assert.deepEqual(turn.session, { kind: 'spawn', ...planner });
   assert.deepEqual(turn.modifiers, [{ kind: 'command', name: 'create-implementation-plan' }]);
   const prompt = turn.prompt ?? '';
-  assert.match(prompt, /omit mock-UI phases and repository documentation work/);
+  assert.match(prompt, /omit mock-UI phases and repository documentation work, including ADRs and skill changes, which are handled later in the workflow/);
   assert.match(prompt, /Write index.md last/);
   assert.match(prompt, /ask the human your questions and stop without writing index.md/);
   assert.match(prompt, /removal or replacement with production implementation/);
