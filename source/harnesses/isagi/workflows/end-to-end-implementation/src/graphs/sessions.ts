@@ -22,12 +22,12 @@ import { documentationDiscoveryPrompt, uiBriefPrompt, uiDesignAmendmentPrompt, u
 import { CheckpointGraph, type CheckpointOutput, type CheckpointParameters } from './checkpoint-commit.js';
 import { designPaths, entryPlanPath, errorText, must, planDirectory, uiBriefPath, type Failed, type Failure } from './context.js';
 
-const BRAINSTORMING = [{ kind: 'skill', name: 'brainstorming' }] as const;
+const ALIGNMENT = [{ kind: 'skill', name: 'alignment' }] as const;
 
 export type SessionOutput = { readonly outcome: 'ready' } | Failed;
 
 // Prepare implementation: the old plan is removed so the planner recreates it, then a UI agent
-// brainstorms mocks with the user. On Continue the same session is asked what is still open; open
+// aligns with the user on mocks. On Continue the same session is asked what is still open; open
 // items go back to the user until nothing is, then the agent amends the design documents, writes the
 // UI brief, and its changes are committed as a draft.
 
@@ -79,7 +79,7 @@ export const PrepareImplementationGraph = createGraph<PrepareState, {}, PrepareI
       parameters: (state) => ({
         label: 'UI discovery',
         session: { kind: 'spawn', ...uiAgent },
-        modifiers: BRAINSTORMING,
+        modifiers: ALIGNMENT,
         prompt: uiDiscoveryPrompt({ story: state.story, ...designPaths }),
         feedback: { phase: 'Discovering UI mocks' },
       }),
@@ -198,7 +198,7 @@ export const PrepareImplementationGraph = createGraph<PrepareState, {}, PrepareI
   },
 });
 
-// Documentation: an agent brainstorms documentation updates with the user, then the session's
+// Documentation: an agent aligns with the user on documentation updates, then the session's
 // changes are committed normally.
 
 export type DocumentationParameters = { readonly story: string; readonly decisionLogPath: string };
@@ -227,7 +227,7 @@ export const DocumentationGraph = createGraph<DocumentationState, {}, Documentat
       parameters: (state) => ({
         label: 'Documentation discovery',
         session: { kind: 'spawn', ...documentationAgent },
-        modifiers: BRAINSTORMING,
+        modifiers: ALIGNMENT,
         prompt: documentationDiscoveryPrompt({ story: state.story, ...designPaths, entryPlanPath, decisionLogPath: state.decisionLogPath }),
         feedback: { phase: 'Discovering documentation updates' },
       }),

@@ -4,7 +4,6 @@ node_modules/
 .DS_Store
 scratch/**
 TODO.md
-source/skills/brainstorming-blog-scope-blueprint
 dist
 !source/harnesses/isagi/**/dist/
 !source/harnesses/isagi/**/dist/**

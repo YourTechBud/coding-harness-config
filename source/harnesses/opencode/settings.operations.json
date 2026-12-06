@@ -1,23 +1,2 @@
 [
-  {
-    "dest": "opencode.json",
-    "path": ["agent", "explore"],
-    "mode": "setIfMissing",
-    "value": {
-      "model": "openai/gpt-6-luna",
-      "variant": "high"
-    }
-  },
-  {
-    "dest": "opencode.json",
-    "path": ["experimental", "disable_paste_summary"],
-    "mode": "setIfMissing",
-    "value": true
-  },
-  {
-    "dest": "opencode.json",
-    "path": ["permission", "skill", "brainstorming-*-blueprint"],
-    "mode": "setIfMissing",
-    "value": "ask"
-  }
 ]

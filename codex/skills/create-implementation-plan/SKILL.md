@@ -3,7 +3,7 @@ name: create-implementation-plan
 description: Create a phase-wise implementation plan
 ---
 
-Create a complete implementation plan from the current brainstorming context. The plan will be read by fresh implementers and reviewers with no access to this conversation, so it must preserve the intent and decisions they cannot recover elsewhere while pointing them to repository knowledge they can inspect themselves.
+Create a complete implementation plan from the current alignment session. The plan will be read by fresh implementers and reviewers with no access to this conversation, so it must preserve the intent and decisions they cannot recover elsewhere while pointing them to repository knowledge they can inspect themselves.
 
 <remarks>
 [Arguments supplied by the user]

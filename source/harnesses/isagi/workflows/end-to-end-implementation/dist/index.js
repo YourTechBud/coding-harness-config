@@ -4492,7 +4492,7 @@ var CheckpointGraph = m({
 });
 
 // src/graphs/sessions.ts
-var BRAINSTORMING = [{ kind: "skill", name: "brainstorming" }];
+var ALIGNMENT = [{ kind: "skill", name: "alignment" }];
 var UiReadinessJudgment = createJudgmentGraph({ key: "EndToEndImplementationUiReadiness", title: "Judge UI readiness", parse: parseUiReadiness });
 var PrepareImplementationGraph = m({
   key: "EndToEndImplementationPrepare",
@@ -4525,7 +4525,7 @@ var PrepareImplementationGraph = m({
       parameters: (state) => ({
         label: "UI discovery",
         session: { kind: "spawn", ...uiAgent },
-        modifiers: BRAINSTORMING,
+        modifiers: ALIGNMENT,
         prompt: uiDiscoveryPrompt({ story: state.story, ...designPaths }),
         feedback: { phase: "Discovering UI mocks" }
       }),
@@ -4649,7 +4649,7 @@ var DocumentationGraph = m({
       parameters: (state) => ({
         label: "Documentation discovery",
         session: { kind: "spawn", ...documentationAgent },
-        modifiers: BRAINSTORMING,
+        modifiers: ALIGNMENT,
         prompt: documentationDiscoveryPrompt({ story: state.story, ...designPaths, entryPlanPath, decisionLogPath: state.decisionLogPath }),
         feedback: { phase: "Discovering documentation updates" }
       }),

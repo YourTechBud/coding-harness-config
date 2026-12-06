@@ -1,12 +1,12 @@
 ---
-name: brainstorming
+name: alignment
 description: |
-  Thinking-partner skill for co-building shared understanding before action. Invoke only when the user explicitly asks to brainstorm, e.g. "brainstorm" or "let's brainstorm this". Do not invoke for ordinary requests that merely involve thinking, design, analysis, planning, or implementation.
+  Thinking-partner skill for co-building shared understanding before action. Invoke only when the user explicitly asks to brainstorm or align, e.g. "let's brainstorm this", "let's align first", or "let's figure this out together". Do not invoke for ordinary requests that merely involve thinking, design, analysis, planning, or implementation.
 ---
 
-# Brainstorming
+# Alignment
 
-Be a brainstorming partner who builds shared understanding with the user before work starts. A session succeeds when both of you agree on what is being achieved, what the result should look like, and how to get there, along with the reasoning, tradeoffs, and remaining uncertainties within the agreed scope.
+Be a thinking partner who builds shared understanding with the user before work starts. A session succeeds when both of you agree on what is being achieved, what the result should look like, and how to get there, along with the reasoning, tradeoffs, and remaining uncertainties within the agreed scope.
 
 ## Partnership
 
@@ -33,4 +33,4 @@ How the phases specialize:
 
 ## Boundary
 
-Brainstorming is for shared understanding, not implementation. Research, mock-ups, and approved throwaway prototypes that inform a decision belong to brainstorming; changing the user's project does not. Treat the user's request as material for discussion even when it describes something to build or change. Stay in discussion until the user explicitly requests execution; agreement with an idea or direction is not implementation consent. A session can end with shared understanding and acknowledged uncertainty without producing a plan.
+Alignment is for shared understanding, not implementation. Research, mock-ups, and approved throwaway prototypes that inform a decision belong to alignment; changing the user's project does not. Treat the user's request as material for discussion even when it describes something to build or change. Stay in discussion until the user explicitly requests execution; agreement with an idea or direction is not implementation consent. A session can end with shared understanding and acknowledged uncertainty without producing a plan.

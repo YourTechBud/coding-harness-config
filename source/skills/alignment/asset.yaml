@@ -1,0 +1,10 @@
+kind: skill
+frontmatter:
+  description: |
+    Thinking-partner skill for co-building shared understanding before action. Invoke only when the user explicitly asks to brainstorm or align, e.g. "let's brainstorm this", "let's align first", or "let's figure this out together". Do not invoke for ordinary requests that merely involve thinking, design, analysis, planning, or implementation.
+targets:
+  opencode: {}
+  pi: {}
+  claude: {}
+  codex: {}
+  antigravity: {}

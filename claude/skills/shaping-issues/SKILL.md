@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Shaping Issues
 
-Shape bounded product milestones, called epics, and the stories supported by current understanding. Pair with the brainstorming skill for questioning, research, and shared understanding. Help the user evaluate value, alternatives, and tradeoffs; the user owns consequential decisions.
+Shape bounded product milestones, called epics, and the stories supported by current understanding. Pair with the alignment skill for questioning, research, and shared understanding. Help the user evaluate value, alternatives, and tradeoffs; the user owns consequential decisions.
 
 ## Shaping Phases
 

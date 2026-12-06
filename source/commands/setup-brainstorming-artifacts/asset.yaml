@@ -1,9 +1,0 @@
-kind: command
-frontmatter:
-  description: Set up or revise a repo-local brainstorming artifact workspace under .isagi
-targets:
-  opencode: {}
-  pi: {}
-  claude: {}
-  codex: {}
-  antigravity: {}

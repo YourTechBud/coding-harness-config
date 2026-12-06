@@ -214,7 +214,7 @@ test('rejection stops cleanly before touching the implementation plan', async (t
   });
 });
 
-test('approval resets the implementation plan, then UI discovery brainstorms, settles open items, amends the design, and writes a brief in the same session', async (t) => {
+test('approval resets the implementation plan, then UI discovery aligns, settles open items, amends the design, and writes a brief in the same session', async (t) => {
   const worktreePath = tempWorktree(t);
   initGit(worktreePath);
   writeArtifact(worktreePath, entryPlanPath, '# Old plan');
@@ -227,7 +227,7 @@ test('approval resets the implementation plan, then UI discovery brainstorms, se
 
   const discovery = subgraphParameters<AgentTurnParameters>(graph, 'discoverUi', reset.state);
   assert.deepEqual(discovery.session, { kind: 'spawn', ...uiAgent });
-  assert.deepEqual(discovery.modifiers, [{ kind: 'skill', name: 'brainstorming' }]);
+  assert.deepEqual(discovery.modifiers, [{ kind: 'skill', name: 'alignment' }]);
   const discovered = visitSubgraph(graph, 'discoverUi', reset.state, agentTurnEnded(session));
   assert.equal(discovered.to, 'steerUi');
   const steered = await visit(graph, 'steerUi', harness.ctx, discovered.state, { kind: 'user_continue' });
@@ -377,7 +377,7 @@ test('implementation passes the canonical story pack and always enters documenta
   assert.match(wrongStory.state.failure?.diagnostic ?? '', /different story/);
 });
 
-test('documentation brainstorms, waits for Continue, commits normally, and closes its pane', async () => {
+test('documentation aligns, waits for Continue, commits normally, and closes its pane', async () => {
   const harness = workflowHarness('/workspace');
   const graph = DocumentationGraph;
   const start = graph.init(destination(), { story, decisionLogPath });
