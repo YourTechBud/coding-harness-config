@@ -79,6 +79,7 @@ const HARNESS_CONFIG: Record<HarnessName, HarnessConfig> = {
 		home: () => path.resolve(process.env.OPENCODE_CONFIG_DIR || path.join(os.homedir(), ".config", "opencode")),
 		mappings: [
 			{ sourcePrefix: "skills", destPrefix: "skills" },
+			{ sourcePrefix: "commands", destPrefix: "commands" },
 			{ sourcePrefix: "agents", destPrefix: "agents" },
 		],
 		settings: [{ source: "settings.operations.json" }],
@@ -89,6 +90,7 @@ const HARNESS_CONFIG: Record<HarnessName, HarnessConfig> = {
 		home: () => path.resolve(process.env.PI_CODING_AGENT_DIR || path.join(os.homedir(), ".pi", "agent")),
 		mappings: [
 			{ sourcePrefix: "skills", destPrefix: "skills" },
+			{ sourcePrefix: "prompts", destPrefix: "prompts" },
 			{ sourcePrefix: "agents", destPrefix: "agents" },
 			{ sourcePrefix: "extensions", destPrefix: "extensions" },
 		],
