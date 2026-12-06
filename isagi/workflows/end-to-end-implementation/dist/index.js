@@ -4299,6 +4299,11 @@ var pullRequestAgent = {
   model: "gemini-4-hydrogen",
   effort: "medium"
 };
+var pullRequestExtraction = {
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
+};
 
 // src/judgments.ts
 function uiReadinessJudgmentPrompt(response) {
@@ -4705,7 +4710,7 @@ function removeImplementationPlan(repositoryPath) {
 // src/pull-request.ts
 function pullRequestPrompt(input) {
   const storyLink = storyLinkLine(input.story);
-  return `You are the unattended pull-request agent for an Isagi end-to-end implementation workflow.
+  return `You are the pull-request agent for an Isagi end-to-end implementation workflow. The user can watch and steer this session.
 
 Create or update the pull request yourself now. The phase-wise implementation is complete and all implementation commits have already been made.
 
@@ -4732,37 +4737,61 @@ Verify the worktree has no uncommitted implementation changes and the current br
 
 After submission, inspect the pull request through GitHub CLI JSON output and verify that it is open, targets main, uses the current branch, and contains the required story-link line. A previously created matching pull request is success after it has been updated and verified. If authentication, pushing, repository state, or pull-request verification fails, stop and report the failure rather than claiming success.
 
-Return exactly one JSON object with exactly these fields and no markdown or commentary:
-{"outcome":"pull-request-submitted","number":123,"url":"https://github.com/owner/repository/pull/123","title":"Concise pull request title","body":"Complete pull request description","baseBranch":"main","headBranch":"feature-branch","state":"OPEN"}`;
+End with a short report of the pull request as GitHub shows it: its number, URL, title, base branch, head branch, state, and the full body exactly as submitted. If you could not submit or verify it, say so and explain what went wrong. The workflow reads your latest reply, so if the user steers you afterward, end with the same report once the pull request is in place.`;
 }
-function readPullRequestResult(result, story) {
-  if (result.status !== "completed") throw new Error(`Pull-request agent did not complete${result.error ? `: ${result.error}` : ""}.`);
-  const value = JSON.parse(extractJsonObject4(result.output ?? ""));
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Pull-request result must be a JSON object.");
+function pullRequestExtractionPrompt(reply) {
+  return `You are an unattended extraction step for an Isagi workflow. A pull-request agent was asked to submit a pull request and report its details.
+
+Agent reply:
+${reply}
+
+If the reply reports a submitted pull request, return its details exactly as the reply states them, copying the title and body verbatim:
+{"outcome":"submitted","number":123,"url":"https://github.com/owner/repository/pull/123","title":"Pull request title","body":"Complete pull request body","baseBranch":"main","headBranch":"feature-branch","state":"OPEN"}
+
+If the reply reports a failure, or leaves out any of these details, return:
+{"outcome":"not-submitted","reason":"A concise explanation of what failed or is missing."}
+
+Return exactly one JSON object with exactly the fields of one of these shapes and no markdown or commentary.`;
+}
+function parsePullRequestReport(output) {
+  const value = JSON.parse(extractJsonObject4(output));
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Pull-request extraction must be a JSON object.");
   const record = value;
-  const expected = ["baseBranch", "body", "headBranch", "number", "outcome", "state", "title", "url"];
   const keys = Object.keys(record).sort();
-  if (keys.length !== expected.length || keys.some((key, index) => key !== expected[index])) throw new Error(`Pull-request result must contain exactly these fields: ${expected.join(", ")}.`);
-  if (record.outcome !== "pull-request-submitted") throw new Error("Pull-request outcome must be pull-request-submitted.");
-  if (!Number.isInteger(record.number) || record.number < 1) throw new Error("Pull-request number must be a positive integer.");
-  if (typeof record.url !== "string" || !/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+$/u.test(record.url)) throw new Error("Pull-request URL must be a GitHub pull-request URL.");
-  if (!record.url.endsWith(`/pull/${record.number}`)) throw new Error("Pull-request URL and number must identify the same pull request.");
-  if (typeof record.title !== "string" || record.title.trim().length === 0) throw new Error("Pull-request title must be non-empty text.");
-  const requiredStoryLink = storyLinkLine(story);
-  if (typeof record.body !== "string" || record.body.split(requiredStoryLink).length !== 2) throw new Error("Pull-request body must contain the required story-link line exactly once.");
-  if (record.baseBranch !== "main") throw new Error("Pull request must target main.");
-  if (typeof record.headBranch !== "string" || record.headBranch.trim().length === 0 || record.headBranch === "main") throw new Error("Pull-request head branch must be a non-main branch.");
-  if (record.state !== "OPEN") throw new Error("Pull request must be open.");
+  if (record.outcome === "not-submitted") {
+    if (keys.join(",") !== "outcome,reason") throw new Error("A not-submitted extraction must contain exactly these fields: outcome, reason.");
+    if (typeof record.reason !== "string" || record.reason.trim().length === 0) throw new Error("A not-submitted extraction must give a nonempty reason.");
+    return { outcome: "not-submitted", reason: record.reason.trim() };
+  }
+  if (record.outcome !== "submitted") throw new Error("Pull-request extraction outcome must be one of: submitted, not-submitted.");
+  const expected = ["baseBranch", "body", "headBranch", "number", "outcome", "state", "title", "url"];
+  if (keys.join(",") !== expected.join(",")) throw new Error(`A submitted extraction must contain exactly these fields: ${expected.join(", ")}.`);
+  if (!Number.isInteger(record.number)) throw new Error("Pull-request number must be an integer.");
+  for (const field of ["url", "title", "body", "baseBranch", "headBranch", "state"]) {
+    if (typeof record[field] !== "string") throw new Error(`Pull-request ${field} must be text.`);
+  }
   return {
-    outcome: "pull-request-submitted",
+    outcome: "submitted",
     number: record.number,
     url: record.url,
     title: record.title,
     body: record.body,
-    baseBranch: "main",
+    baseBranch: record.baseBranch,
     headBranch: record.headBranch,
-    state: "OPEN"
+    state: record.state
   };
+}
+function verifyPullRequest(report, story) {
+  if (report.outcome === "not-submitted") throw new Error(`The agent did not submit the pull request: ${report.reason}`);
+  if (report.number < 1) throw new Error("Pull-request number must be a positive integer.");
+  if (!/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+$/u.test(report.url)) throw new Error("Pull-request URL must be a GitHub pull-request URL.");
+  if (!report.url.endsWith(`/pull/${report.number}`)) throw new Error("Pull-request URL and number must identify the same pull request.");
+  if (report.title.trim().length === 0) throw new Error("Pull-request title must be non-empty text.");
+  if (report.body.split(storyLinkLine(story)).length !== 2) throw new Error("Pull-request body must contain the required story-link line exactly once.");
+  if (report.baseBranch !== "main") throw new Error("Pull request must target main.");
+  if (report.headBranch.trim().length === 0 || report.headBranch === "main") throw new Error("Pull-request head branch must be a non-main branch.");
+  if (report.state.toUpperCase() !== "OPEN") throw new Error("Pull request must be open.");
+  return { outcome: "pull-request-submitted", number: report.number, url: report.url, title: report.title, body: report.body, baseBranch: "main", headBranch: report.headBranch, state: "OPEN" };
 }
 function storyLinkLine(story) {
   const url = /^https:\/\/github\.com\/([^/\s]+)\/([^/\s]+)\/issues\/(\d+)(?:[/?#].*)?$/u.exec(story);
@@ -4774,30 +4803,70 @@ function storyLinkLine(story) {
 function extractJsonObject4(output) {
   const first = output.indexOf("{");
   const last = output.lastIndexOf("}");
-  if (first < 0 || last < first) throw new Error("Pull-request output did not contain a JSON object.");
+  if (first < 0 || last < first) throw new Error("Pull-request extraction did not contain a JSON object.");
   return output.slice(first, last + 1);
 }
 
 // src/graphs/submit-pull-request.ts
+var PullRequestExtraction = createJudgmentGraph({ key: "EndToEndImplementationPullRequestExtraction", title: "Extract the pull request", parse: parsePullRequestReport });
 var PullRequestGraph = m({
   key: "EndToEndImplementationPullRequest",
   title: "Submit the pull request",
-  init: (destination, parameters) => ({ repositoryPath: destination.worktreePath, ...parameters, operationId: null, pullRequest: null, failure: null }),
+  init: (destination, parameters) => ({ repositoryPath: destination.worktreePath, ...parameters, turn: null, reply: null, report: null, pullRequest: null, unverified: null, failure: null }),
   state: {
     repositoryPath: c.replace(),
     story: c.replace(),
-    operationId: c.replace(),
+    turn: c.replace(),
+    reply: c.replace(),
+    report: c.replace(),
     pullRequest: c.replace(),
+    unverified: c.replace(),
     failure: c.replace()
   },
   entry: "submit",
   nodes: {
-    submit: l(async (ctx, state) => {
-      await ctx.setUiFeedback({ phase: "Submitting pull request", message: "Preparing the description and targeting main." });
-      const handle = await ctx.runHeadlessAgent({ ...pullRequestAgent, prompt: pullRequestPrompt({ worktreePath: state.repositoryPath, story: state.story, ...designPaths, entryPlanPath }) });
-      await ctx.log("info", `Started pull-request submission operation ${handle.operationId} with ${pullRequestAgent.model}.`);
-      return _({ update: { operationId: handle.operationId }, wait: y.headlessAgent(handle) });
-    }, { title: "Submit the pull request" }),
+    submit: agentTurn({
+      title: "Submit the pull request",
+      parameters: (state) => ({
+        label: "Pull-request submission",
+        session: { kind: "spawn", ...pullRequestAgent },
+        prompt: pullRequestPrompt({ worktreePath: state.repositoryPath, story: state.story, ...designPaths, entryPlanPath }),
+        feedback: { phase: "Submitting pull request", message: "Preparing the description and targeting main." }
+      }),
+      onResult: (_state, turn) => ({ turn })
+    }),
+    readReply: l(async (ctx, state) => {
+      const { agentSessionId } = must6(state.turn, "pull-request session").agent;
+      const reply = latestAssistantTurnText6(await ctx.getConversationHistory(agentSessionId));
+      if (reply) return g({ update: { reply, unverified: null } });
+      return g({ update: { reply: null, unverified: `Pull-request session ${agentSessionId} has no complete assistant turn to read.` } });
+    }, { title: "Read the pull-request agent's report" }),
+    extract: u({
+      graph: PullRequestExtraction,
+      title: "Extract the pull request",
+      parameters: (state) => ({
+        label: "pull-request report",
+        profile: pullRequestExtraction,
+        prompt: pullRequestExtractionPrompt(must6(state.reply, "pull-request report")),
+        feedback: { phase: "Reading the pull-request report" }
+      }),
+      // A re-extraction reads the agent's latest reply again first.
+      onResult: (_state, { output }) => ({ report: output.outcome === "judged" ? output.route : null })
+    }),
+    verify: l(async (_ctx, state) => {
+      try {
+        return g({ update: { pullRequest: verifyPullRequest(must6(state.report, "pull-request report"), state.story), unverified: null } });
+      } catch (error) {
+        return g({ update: { pullRequest: null, unverified: errorText2(error) } });
+      }
+    }, { title: "Verify the pull request" }),
+    resolveSubmission: l(async (ctx, state) => {
+      const { paneId } = must6(state.turn, "pull-request session").agent;
+      const reason = must6(state.unverified, "unverified submission");
+      await ctx.setUiFeedback({ kind: "warning", phase: "Pull request not verified", message: `${reason} Resolve it with the agent in pane ${paneId}, then select Continue to read its latest report.` });
+      await ctx.log("warning", `Pull-request submission could not be verified: ${reason}`);
+      return _({ wait: y.userContinue("The pull request could not be verified. Resolve it with the agent, then Continue.") });
+    }, { title: "Ask the user to resolve the submission" }),
     record: l(async (ctx, state) => {
       const pullRequest = must6(state.pullRequest, "pull request");
       await ctx.log("info", `Pull request #${pullRequest.number} submitted from ${pullRequest.headBranch} to main: ${pullRequest.url}.`);
@@ -4805,7 +4874,18 @@ var PullRequestGraph = m({
     }, { title: "Record the pull request" })
   },
   edges: {
-    afterSubmit: f({ from: "submit", to: ["record", "failed"], choose: readSubmission }),
+    afterSubmit: f({ from: "submit", to: ["readReply", "failed"], choose: afterTurn3 }),
+    afterReadReply: f({ from: "readReply", to: ["extract", "resolveSubmission"], choose: (state) => ({ to: state.reply ? "extract" : "resolveSubmission" }) }),
+    afterExtract: f({ from: "extract", to: ["verify", "readReply"], choose: (state) => ({ to: state.report ? "verify" : "readReply" }) }),
+    afterVerify: f({ from: "verify", to: ["record", "resolveSubmission"], choose: (state) => ({ to: state.pullRequest ? "record" : "resolveSubmission" }) }),
+    afterResolveSubmission: f({
+      from: "resolveSubmission",
+      to: ["readReply"],
+      choose: (_state, event) => {
+        if (event.kind !== "user_continue") throw new Error(`Pull-request submission could not continue: expected user Continue, received ${event.kind}.`);
+        return { to: "readReply" };
+      }
+    }),
     afterRecord: f({ from: "record", to: ["submitted"], choose: () => ({ to: "submitted" }) })
   },
   outcomes: {
@@ -4813,13 +4893,10 @@ var PullRequestGraph = m({
     failed: p({ kind: "failure", title: "Pull request not submitted", output: (state) => ({ outcome: "failed", failure: must6(state.failure, "failure") }) })
   }
 });
-function readSubmission(state, event) {
-  const result = b.requireHeadless(event, must6(state.operationId, "pull-request operation"));
-  try {
-    return { to: "record", update: { pullRequest: readPullRequestResult(result, state.story) } };
-  } catch (error) {
-    return { to: "failed", update: { failure: { message: "Pull-request submission failed", diagnostic: errorText2(error) } } };
-  }
+function afterTurn3(state) {
+  const turn = must6(state.turn, "pull-request session");
+  if (turn.outcome === "ended") return { to: "readReply" };
+  return { to: "failed", update: { failure: { message: "Pull-request submission failed", diagnostic: turn.reason } } };
 }
 
 // src/graphs/walkthrough.ts

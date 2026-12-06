@@ -35,3 +35,9 @@ export const pullRequestAgent = {
   model: 'gemini-4-hydrogen',
   effort: 'medium',
 } satisfies AgentProfile;
+
+export const pullRequestExtraction = {
+  harness: 'antigravity',
+  model: 'gemini-4-hydrogen',
+  effort: 'low',
+} satisfies AgentProfile;

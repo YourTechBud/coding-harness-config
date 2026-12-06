@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 
 import type { OperationContext, WorkflowConversationMessage } from '@yourtechbudstudio/isagi-workflow-sdk';
-import type { AgentTurnParameters } from 'isagi-workflow-common-graphs';
+import type { AgentTurnParameters, JudgmentParameters } from 'isagi-workflow-common-graphs';
 import {
   agentTurnEnded,
   agentTurnInterrupted,
@@ -24,7 +24,7 @@ import type { ImplementStoryParameters } from 'isagi-workflow-implement-story/gr
 import type { SolutionWalkthroughParameters } from 'isagi-workflow-solution-walkthrough-story/graph';
 
 import { checkpointPrompt } from '../src/checkpoint.js';
-import { commitAgent, documentationAgent, uiAgent, uiReadinessJudgment } from '../src/constants.js';
+import { commitAgent, documentationAgent, pullRequestAgent, pullRequestExtraction, uiAgent, uiReadinessJudgment } from '../src/constants.js';
 import { EndToEndImplementationGraph } from '../src/graph.js';
 import { CheckpointGraph } from '../src/graphs/checkpoint-commit.js';
 import {
@@ -55,6 +55,17 @@ const session = { agentSessionId: 21, paneId: 31 };
 const origin = { worktreeId: 1, worktreePath: '/workspace', surfaceId: 7 };
 const destination = (worktreePath = '/workspace') => ({ worktreeId: 1, worktreePath, surfaceId: 7 });
 const root = EndToEndImplementationGraph;
+const pullRequest = {
+  outcome: 'pull-request-submitted',
+  number: 7,
+  url: 'https://github.com/owner/repository/pull/7',
+  title: 'Deliver story',
+  body: 'Closes owner/repository#123',
+  baseBranch: 'main',
+  headBranch: 'story-123',
+  state: 'OPEN',
+} as const;
+const pullRequestReport = { ...pullRequest, outcome: 'submitted' } as const;
 const controls = { story, familiarity: 'familiar', technicalDepth: 'implementation', deliveryMechanism: 'presentation', submitPullRequest: 'yes' } as const;
 
 test('command and parse capture the complete end-to-end controls', async () => {
@@ -405,25 +416,61 @@ test('delivery submits the pull request when asked, or finishes without one', as
   });
 });
 
-test('a verified pull request is recorded; an unverifiable submission fails', async () => {
+test('a foreground agent submits the pull request, its report is extracted and verified, and its pane stays open', async () => {
   const harness = workflowHarness('/workspace');
   const graph = PullRequestGraph;
-  const pullRequest = {
-    outcome: 'pull-request-submitted',
-    number: 7,
-    url: 'https://github.com/owner/repository/pull/7',
-    title: 'Deliver story',
-    body: 'Closes owner/repository#123',
-    baseBranch: 'main',
-    headBranch: 'story-123',
-    state: 'OPEN',
-  } as const;
-  const submitted = await visit(graph, 'submit', harness.ctx, graph.init(destination(), { story }), headlessCompleted('op-1', JSON.stringify(pullRequest)));
-  assert.equal(submitted.to, 'record');
-  assert.deepEqual(graph.outcomes.submitted!.output(submitted.state), { outcome: 'submitted', pullRequest });
-  const rejected = await visit(graph, 'submit', harness.ctx, graph.init(destination(), { story }), headlessCompleted('op-2', JSON.stringify({ ...pullRequest, state: 'CLOSED' })));
-  assert.equal(rejected.to, 'failed');
-  assert.deepEqual(graph.outcomes.failed!.output(rejected.state), { outcome: 'failed', failure: { message: 'Pull-request submission failed', diagnostic: 'Pull request must be open.' } });
+  const start = graph.init(destination(), { story });
+  const submission = subgraphParameters<AgentTurnParameters>(graph, 'submit', start);
+  assert.deepEqual(submission.session, { kind: 'spawn', ...pullRequestAgent });
+  const submitted = visitSubgraph(graph, 'submit', start, agentTurnEnded(session));
+  assert.equal(submitted.to, 'readReply');
+  harness.history.push(message('user', submission.prompt ?? ''), message('assistant', 'Opened pull request #7.'));
+  const read = await visit(graph, 'readReply', harness.ctx, submitted.state);
+  assert.equal(read.to, 'extract');
+  const extraction = subgraphParameters<JudgmentParameters>(graph, 'extract', read.state);
+  assert.deepEqual(extraction.profile, pullRequestExtraction);
+  assert.match(extraction.prompt, /Opened pull request #7\./);
+  const extracted = visitSubgraph(graph, 'extract', read.state, judged(pullRequestReport));
+  assert.equal(extracted.to, 'verify');
+  const verified = await visit(graph, 'verify', harness.ctx, extracted.state);
+  assert.equal(verified.to, 'record');
+  const recorded = await visit(graph, 'record', harness.ctx, verified.state);
+  assert.deepEqual(harness.closed, []);
+  assert.equal(recorded.to, 'submitted');
+  assert.deepEqual(graph.outcomes.submitted!.output(recorded.state), { outcome: 'submitted', pullRequest });
+});
+
+test('an unverifiable pull request is resolved with the agent, then its latest report is read again', async () => {
+  const harness = workflowHarness('/workspace');
+  const graph = PullRequestGraph;
+  const submitted = visitSubgraph(graph, 'submit', graph.init(destination(), { story }), agentTurnEnded(session));
+  harness.history.push(message('user', 'Submit the pull request.'), message('assistant', 'The pull request is closed.'));
+  const read = await visit(graph, 'readReply', harness.ctx, submitted.state);
+  const extracted = visitSubgraph(graph, 'extract', read.state, judged({ ...pullRequestReport, state: 'CLOSED' }));
+  const rejected = await visit(graph, 'verify', harness.ctx, extracted.state);
+  assert.equal(rejected.to, 'resolveSubmission');
+  assert.equal(rejected.state.unverified, 'Pull request must be open.');
+  const asked = await visit(graph, 'resolveSubmission', harness.ctx, rejected.state, { kind: 'user_continue' });
+  assert.equal(asked.to, 'readReply');
+  assert.equal(harness.feedback.at(-1)?.kind, 'warning');
+  harness.history.push(message('user', 'Reopen it.'), message('assistant', 'Reopened pull request #7.'));
+  const reread = await visit(graph, 'readReply', harness.ctx, asked.state);
+  assert.equal(reread.state.reply, 'Reopened pull request #7.');
+  assert.equal(reread.state.unverified, null);
+  // An extraction the user asked to rerun reads the latest reply first.
+  assert.equal(visitSubgraph(graph, 'extract', reread.state, rejudged()).to, 'readReply');
+});
+
+test('a missing report is resolved with the agent, and a dead session fails the submission', async () => {
+  const harness = workflowHarness('/workspace');
+  const graph = PullRequestGraph;
+  const submitted = visitSubgraph(graph, 'submit', graph.init(destination(), { story }), agentTurnEnded(session));
+  const missing = await visit(graph, 'readReply', harness.ctx, submitted.state);
+  assert.equal(missing.to, 'resolveSubmission');
+  assert.match(missing.state.unverified ?? '', /no complete assistant turn/);
+  const died = visitSubgraph(graph, 'submit', graph.init(destination(), { story }), agentTurnInterrupted(session));
+  assert.equal(died.to, 'failed');
+  assert.deepEqual(graph.outcomes.failed!.output(died.state), { outcome: 'failed', failure: { message: 'Pull-request submission failed', diagnostic: 'Agent turn was interrupted: session_died' } });
 });
 
 test('a failed phase stops the wrapper with its diagnostic', async () => {

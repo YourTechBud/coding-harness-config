@@ -1,5 +1,3 @@
-import type { HeadlessOperationResult } from '@yourtechbudstudio/isagi-workflow-sdk';
-
 export type PullRequestResult = {
   readonly outcome: 'pull-request-submitted';
   readonly number: number;
@@ -20,7 +18,7 @@ export function pullRequestPrompt(input: {
   readonly entryPlanPath: string;
 }): string {
   const storyLink = storyLinkLine(input.story);
-  return `You are the unattended pull-request agent for an Isagi end-to-end implementation workflow.
+  return `You are the pull-request agent for an Isagi end-to-end implementation workflow. The user can watch and steer this session.
 
 Create or update the pull request yourself now. The phase-wise implementation is complete and all implementation commits have already been made.
 
@@ -47,38 +45,69 @@ Verify the worktree has no uncommitted implementation changes and the current br
 
 After submission, inspect the pull request through GitHub CLI JSON output and verify that it is open, targets main, uses the current branch, and contains the required story-link line. A previously created matching pull request is success after it has been updated and verified. If authentication, pushing, repository state, or pull-request verification fails, stop and report the failure rather than claiming success.
 
-Return exactly one JSON object with exactly these fields and no markdown or commentary:
-{"outcome":"pull-request-submitted","number":123,"url":"https://github.com/owner/repository/pull/123","title":"Concise pull request title","body":"Complete pull request description","baseBranch":"main","headBranch":"feature-branch","state":"OPEN"}`;
+End with a short report of the pull request as GitHub shows it: its number, URL, title, base branch, head branch, state, and the full body exactly as submitted. If you could not submit or verify it, say so and explain what went wrong. The workflow reads your latest reply, so if the user steers you afterward, end with the same report once the pull request is in place.`;
 }
 
-export function readPullRequestResult(result: HeadlessOperationResult, story: string): PullRequestResult {
-  if (result.status !== 'completed') throw new Error(`Pull-request agent did not complete${result.error ? `: ${result.error}` : ''}.`);
-  const value = JSON.parse(extractJsonObject(result.output ?? '')) as unknown;
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Pull-request result must be a JSON object.');
+export type PullRequestReport =
+  | { readonly outcome: 'submitted'; readonly number: number; readonly url: string; readonly title: string; readonly body: string; readonly baseBranch: string; readonly headBranch: string; readonly state: string }
+  | { readonly outcome: 'not-submitted'; readonly reason: string };
+
+export function pullRequestExtractionPrompt(reply: string): string {
+  return `You are an unattended extraction step for an Isagi workflow. A pull-request agent was asked to submit a pull request and report its details.
+
+Agent reply:
+${reply}
+
+If the reply reports a submitted pull request, return its details exactly as the reply states them, copying the title and body verbatim:
+{"outcome":"submitted","number":123,"url":"https://github.com/owner/repository/pull/123","title":"Pull request title","body":"Complete pull request body","baseBranch":"main","headBranch":"feature-branch","state":"OPEN"}
+
+If the reply reports a failure, or leaves out any of these details, return:
+{"outcome":"not-submitted","reason":"A concise explanation of what failed or is missing."}
+
+Return exactly one JSON object with exactly the fields of one of these shapes and no markdown or commentary.`;
+}
+
+export function parsePullRequestReport(output: string): PullRequestReport {
+  const value = JSON.parse(extractJsonObject(output)) as unknown;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Pull-request extraction must be a JSON object.');
   const record = value as Record<string, unknown>;
-  const expected = ['baseBranch', 'body', 'headBranch', 'number', 'outcome', 'state', 'title', 'url'];
   const keys = Object.keys(record).sort();
-  if (keys.length !== expected.length || keys.some((key, index) => key !== expected[index])) throw new Error(`Pull-request result must contain exactly these fields: ${expected.join(', ')}.`);
-  if (record.outcome !== 'pull-request-submitted') throw new Error('Pull-request outcome must be pull-request-submitted.');
-  if (!Number.isInteger(record.number) || (record.number as number) < 1) throw new Error('Pull-request number must be a positive integer.');
-  if (typeof record.url !== 'string' || !/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+$/u.test(record.url)) throw new Error('Pull-request URL must be a GitHub pull-request URL.');
-  if (!record.url.endsWith(`/pull/${record.number as number}`)) throw new Error('Pull-request URL and number must identify the same pull request.');
-  if (typeof record.title !== 'string' || record.title.trim().length === 0) throw new Error('Pull-request title must be non-empty text.');
-  const requiredStoryLink = storyLinkLine(story);
-  if (typeof record.body !== 'string' || record.body.split(requiredStoryLink).length !== 2) throw new Error('Pull-request body must contain the required story-link line exactly once.');
-  if (record.baseBranch !== 'main') throw new Error('Pull request must target main.');
-  if (typeof record.headBranch !== 'string' || record.headBranch.trim().length === 0 || record.headBranch === 'main') throw new Error('Pull-request head branch must be a non-main branch.');
-  if (record.state !== 'OPEN') throw new Error('Pull request must be open.');
+  if (record.outcome === 'not-submitted') {
+    if (keys.join(',') !== 'outcome,reason') throw new Error('A not-submitted extraction must contain exactly these fields: outcome, reason.');
+    if (typeof record.reason !== 'string' || record.reason.trim().length === 0) throw new Error('A not-submitted extraction must give a nonempty reason.');
+    return { outcome: 'not-submitted', reason: record.reason.trim() };
+  }
+  if (record.outcome !== 'submitted') throw new Error('Pull-request extraction outcome must be one of: submitted, not-submitted.');
+  const expected = ['baseBranch', 'body', 'headBranch', 'number', 'outcome', 'state', 'title', 'url'];
+  if (keys.join(',') !== expected.join(',')) throw new Error(`A submitted extraction must contain exactly these fields: ${expected.join(', ')}.`);
+  if (!Number.isInteger(record.number)) throw new Error('Pull-request number must be an integer.');
+  for (const field of ['url', 'title', 'body', 'baseBranch', 'headBranch', 'state'] as const) {
+    if (typeof record[field] !== 'string') throw new Error(`Pull-request ${field} must be text.`);
+  }
   return {
-    outcome: 'pull-request-submitted',
+    outcome: 'submitted',
     number: record.number as number,
-    url: record.url,
-    title: record.title,
-    body: record.body,
-    baseBranch: 'main',
-    headBranch: record.headBranch,
-    state: 'OPEN',
+    url: record.url as string,
+    title: record.title as string,
+    body: record.body as string,
+    baseBranch: record.baseBranch as string,
+    headBranch: record.headBranch as string,
+    state: record.state as string,
   };
+}
+
+// The workflow's own checks on what the agent reported; a failure is resolved with the agent.
+export function verifyPullRequest(report: PullRequestReport, story: string): PullRequestResult {
+  if (report.outcome === 'not-submitted') throw new Error(`The agent did not submit the pull request: ${report.reason}`);
+  if (report.number < 1) throw new Error('Pull-request number must be a positive integer.');
+  if (!/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+$/u.test(report.url)) throw new Error('Pull-request URL must be a GitHub pull-request URL.');
+  if (!report.url.endsWith(`/pull/${report.number}`)) throw new Error('Pull-request URL and number must identify the same pull request.');
+  if (report.title.trim().length === 0) throw new Error('Pull-request title must be non-empty text.');
+  if (report.body.split(storyLinkLine(story)).length !== 2) throw new Error('Pull-request body must contain the required story-link line exactly once.');
+  if (report.baseBranch !== 'main') throw new Error('Pull request must target main.');
+  if (report.headBranch.trim().length === 0 || report.headBranch === 'main') throw new Error('Pull-request head branch must be a non-main branch.');
+  if (report.state.toUpperCase() !== 'OPEN') throw new Error('Pull request must be open.');
+  return { outcome: 'pull-request-submitted', number: report.number, url: report.url, title: report.title, body: report.body, baseBranch: 'main', headBranch: report.headBranch, state: 'OPEN' };
 }
 
 export function storyLinkLine(story: string): string {
@@ -93,6 +122,6 @@ export function storyLinkLine(story: string): string {
 function extractJsonObject(output: string): string {
   const first = output.indexOf('{');
   const last = output.lastIndexOf('}');
-  if (first < 0 || last < first) throw new Error('Pull-request output did not contain a JSON object.');
+  if (first < 0 || last < first) throw new Error('Pull-request extraction did not contain a JSON object.');
   return output.slice(first, last + 1);
 }
