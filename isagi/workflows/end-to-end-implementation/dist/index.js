@@ -7214,9 +7214,10 @@ function readImplementationResult(output, story) {
 }
 
 // src/index.ts
+var commandTitle = "End-to-End Implementation";
 var index_default = h({
   command: () => ({
-    title: "End-to-End Implementation",
+    title: commandTitle,
     description: "Design, walk through, and implement one story, with optional pull-request submission.",
     inputs: [
       { kind: "text", key: "story", label: "Story or story URL" },
@@ -7264,6 +7265,10 @@ var index_default = h({
     ]
   }),
   parse: (_origin, inputs) => parseVariables2(inputs),
+  placement: () => ({
+    worktree: { kind: "current" },
+    surface: { kind: "create", title: commandTitle }
+  }),
   graph: EndToEndImplementationGraph
 });
 function parseVariables2(variables) {

@@ -68,11 +68,22 @@ const pullRequest = {
 const pullRequestReport = { ...pullRequest, outcome: 'submitted' } as const;
 const controls = { story, familiarity: 'familiar', technicalDepth: 'implementation', deliveryMechanism: 'presentation', submitPullRequest: 'yes' } as const;
 
-test('command and parse capture the complete end-to-end controls', async () => {
+test('command, parse, and placement capture the end-to-end controls and always request a new surface', async () => {
   const manifest = await workflow.command(origin);
   assert.deepEqual(manifest.inputs?.map(({ key }) => key), ['story', 'familiarity', 'technicalDepth', 'deliveryMechanism', 'submitPullRequest']);
-  assert.deepEqual(await workflow.parse(origin, { story: ` ${story} ` }), { story, familiarity: 'new', technicalDepth: 'system-design', deliveryMechanism: 'socratic-walkthrough', submitPullRequest: 'yes' });
+  const parameters = await workflow.parse(origin, { story: ` ${story} ` });
+  assert.deepEqual(parameters, { story, familiarity: 'new', technicalDepth: 'system-design', deliveryMechanism: 'socratic-walkthrough', submitPullRequest: 'yes' });
   assert.throws(() => workflow.parse(origin, { story, submitPullRequest: 'maybe' }), /submitPullRequest must be one of yes, no/);
+  const placementContext = {
+    origin,
+    project: { id: 1, name: 'repo', kind: 'git' as const },
+    listWorktrees: async () => [],
+    listSurfaces: async () => [],
+  };
+  assert.deepEqual(await workflow.placement?.(placementContext, parameters), {
+    worktree: { kind: 'current' },
+    surface: { kind: 'create', title: manifest.title },
+  });
 });
 
 test('the business graph shows each delivery phase and every graph is well formed', () => {

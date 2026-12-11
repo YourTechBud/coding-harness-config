@@ -11,9 +11,11 @@ type Variables = {
   readonly submitPullRequest?: unknown;
 };
 
+const commandTitle = 'End-to-End Implementation';
+
 export default defineWorkflow({
   command: () => ({
-    title: 'End-to-End Implementation',
+    title: commandTitle,
     description: 'Design, walk through, and implement one story, with optional pull-request submission.',
     inputs: [
       { kind: 'text', key: 'story', label: 'Story or story URL' },
@@ -61,6 +63,10 @@ export default defineWorkflow({
     ],
   }),
   parse: (_origin, inputs) => parseVariables(inputs),
+  placement: () => ({
+    worktree: { kind: 'current' },
+    surface: { kind: 'create', title: commandTitle },
+  }),
   graph: EndToEndImplementationGraph,
 });
 
