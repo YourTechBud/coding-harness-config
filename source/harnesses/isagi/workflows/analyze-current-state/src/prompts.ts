@@ -1,4 +1,4 @@
-import { REVIEWER_ESCALATION_AND_CLOSURE, REVIEWER_RESTATEMENT_INSTRUCTIONS, WRITER_INPUT_POLICY } from 'isagi-workflow-common-graphs';
+import { REVIEWER_ESCALATION_AND_CLOSURE, REVIEWER_RESTATEMENT_INSTRUCTIONS, WRITER_INPUT_POLICY, evidencePolicy } from 'isagi-workflow-common-graphs';
 
 const SUBAGENT_POLICY = "You may use sub-agents for any part of this work when that helps, and wait for them to finish before you respond.";
 
@@ -28,7 +28,7 @@ Repository: ${input.repositoryPath}
 Story: ${input.story}
 Artifact path: ${input.artifactPath}
 
-Work unattended. Use the repository as evidence, make reasonable evidence-backed decisions when details are uncertain, and finish with the artifact ready for an independent review. ${WRITER_INPUT_POLICY} ${SUBAGENT_POLICY}`;
+Work unattended. Use the repository as evidence, make reasonable evidence-backed decisions when details are uncertain, and finish with the artifact ready for an independent review. ${WRITER_INPUT_POLICY} ${SUBAGENT_POLICY} ${evidencePolicy(input.artifactPath)}`;
 }
 
 export function reviewToWriterPrompt(review: string): string {
@@ -54,7 +54,7 @@ Repository: ${input.repositoryPath}
 Story: ${input.story}
 Artifact path: ${input.artifactPath}
 
-Inspect the repository directly. Give concrete, actionable findings with retrievable evidence. Focus on whether the artifact is trustworthy and sufficient for downstream architecture work. ${SUBAGENT_POLICY}
+Inspect the repository directly. Give concrete, actionable findings with retrievable evidence. Focus on whether the artifact is trustworthy and sufficient for downstream architecture work. ${SUBAGENT_POLICY} ${evidencePolicy(input.artifactPath)}
 
 ${CURRENT_STATE_REVIEW_CONTRACT}
 
@@ -66,7 +66,7 @@ export function writerToReviewerPrompt(writerResponse: string): string {
 
 ${writerResponse}
 
-Re-review the current artifact from first principles. Verify claimed corrections directly, adjudicate pushback on its merits, and inspect the full artifact for remaining or newly introduced issues. Do not preserve a finding when the writer's evidence resolves it, and do not silently drop an unresolved finding.
+Re-review the current artifact from first principles. Verify claimed corrections directly, adjudicate pushback on its merits, and inspect the full artifact for remaining or newly introduced issues. Drop each finding the writer's evidence resolves, and carry every unresolved finding forward.
 
 ${CURRENT_STATE_REVIEW_CONTRACT}
 

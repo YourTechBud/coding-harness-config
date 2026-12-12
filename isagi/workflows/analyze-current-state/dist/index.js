@@ -709,6 +709,14 @@ var REVIEWER_ESCALATION_AND_CLOSURE = `Always include a Human Escalation section
 
 When no Blocker, Concern, or blocking human decision remains, end with the exact line: No re-review needed.`;
 var WRITER_INPUT_POLICY = `When a specific user decision or input blocks further writing or acceptance, preserve the completed work and clearly state the decision needed, your recommendation, alternatives, and consequences. Distinguish this blocking decision from nonblocking uncertainty and findings the reviewer can adjudicate. Keep scope decisions with the user.`;
+function evidenceDirectoryFor(artifactPath) {
+  const separator = artifactPath.lastIndexOf("/");
+  return `${separator < 0 ? "." : artifactPath.slice(0, separator)}/evidence`;
+}
+function evidencePolicy(artifactPath) {
+  const directory = evidenceDirectoryFor(artifactPath);
+  return `Keep the evidence behind this story's design in ${directory}, a folder shared by every design phase and its reviewers: probe scripts, captures, experiment output, and anything else a claim rests on. Keep captures there rather than in temporary locations. Index them in ${directory}/README.md with what each establishes, the limits of what was exercised to establish it, how it was established (for example read from code or type declarations, observed in a run that spent no model tokens, or observed in a run that did), how it was produced, and who produced it. Build on the evidence already in the folder, and add what you produce. Cite evidence items from the artifact rather than recording verification logs in it.`;
+}
 var REVIEWER_RESTATEMENT_INSTRUCTIONS = `The user has responded to your escalation in this conversation. Restate your complete review for the writer with every decision and piece of feedback from that discussion incorporated. The writer has not seen this conversation, so the restated review must stand on its own: record each decision the user settled as binding, update or drop the findings those decisions resolve, and keep every other finding in full. The artifact does not yet reflect these decisions, so keep a finding open wherever the writer still has to apply one. Escalate again only a decision the user left unresolved.`;
 function parseWriterRoute(output) {
   return parseJudgment(output, ["ready", "incomplete"], "writer");
@@ -820,7 +828,7 @@ Repository: ${input.repositoryPath}
 Story: ${input.story}
 Artifact path: ${input.artifactPath}
 
-Work unattended. Use the repository as evidence, make reasonable evidence-backed decisions when details are uncertain, and finish with the artifact ready for an independent review. ${WRITER_INPUT_POLICY} ${SUBAGENT_POLICY}`;
+Work unattended. Use the repository as evidence, make reasonable evidence-backed decisions when details are uncertain, and finish with the artifact ready for an independent review. ${WRITER_INPUT_POLICY} ${SUBAGENT_POLICY} ${evidencePolicy(input.artifactPath)}`;
 }
 function reviewToWriterPrompt(review) {
   return `Here is the review of the current-state analysis:
@@ -839,7 +847,7 @@ Repository: ${input.repositoryPath}
 Story: ${input.story}
 Artifact path: ${input.artifactPath}
 
-Inspect the repository directly. Give concrete, actionable findings with retrievable evidence. Focus on whether the artifact is trustworthy and sufficient for downstream architecture work. ${SUBAGENT_POLICY}
+Inspect the repository directly. Give concrete, actionable findings with retrievable evidence. Focus on whether the artifact is trustworthy and sufficient for downstream architecture work. ${SUBAGENT_POLICY} ${evidencePolicy(input.artifactPath)}
 
 ${CURRENT_STATE_REVIEW_CONTRACT}
 
@@ -850,7 +858,7 @@ function writerToReviewerPrompt(writerResponse) {
 
 ${writerResponse}
 
-Re-review the current artifact from first principles. Verify claimed corrections directly, adjudicate pushback on its merits, and inspect the full artifact for remaining or newly introduced issues. Do not preserve a finding when the writer's evidence resolves it, and do not silently drop an unresolved finding.
+Re-review the current artifact from first principles. Verify claimed corrections directly, adjudicate pushback on its merits, and inspect the full artifact for remaining or newly introduced issues. Drop each finding the writer's evidence resolves, and carry every unresolved finding forward.
 
 ${CURRENT_STATE_REVIEW_CONTRACT}
 
