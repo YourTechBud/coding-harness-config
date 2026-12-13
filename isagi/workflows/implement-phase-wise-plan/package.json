@@ -23,6 +23,5 @@
     "isagi-workflow-perform-code-review": "link:../perform-code-review",
     "tsx": "4.21.0",
     "typescript": "7.0.2"
-  },
-  "packageManager": "pnpm@11.4.0"
+  }
 }

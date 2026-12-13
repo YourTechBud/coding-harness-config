@@ -10,7 +10,7 @@
     "version": "0.1.3"
   },
   "source": {
-    "sha256": "cad1c4e32cba948df55397ab085a78bd37d4190679fcd29fa40841105aa26874"
+    "sha256": "5bef6270a34fc5888f030e84c94117aae0040463e7dda0ec80aabacf21a02490"
   },
   "artifact": {
     "entry": "dist/index.js",

@@ -23,6 +23,5 @@
     "isagi-workflow-design-curriculum": "link:../design-curriculum",
     "tsx": "4.21.0",
     "typescript": "7.0.2"
-  },
-  "packageManager": "pnpm@11.4.0"
+  }
 }

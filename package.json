@@ -1,5 +1,4 @@
 {
-  "packageManager": "pnpm@12.11.2",
   "type": "module",
   "scripts": {
     "generate": "tsx generator/index.ts generate",

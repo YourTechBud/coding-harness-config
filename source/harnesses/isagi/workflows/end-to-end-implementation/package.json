@@ -24,6 +24,5 @@
     "isagi-workflow-solution-walkthrough-story": "link:../solution-walkthrough-story",
     "tsx": "4.21.0",
     "typescript": "7.0.2"
-  },
-  "packageManager": "pnpm@11.4.0"
+  }
 }

@@ -23,6 +23,5 @@
     "isagi-workflow-implement-phase-wise-plan": "link:../implement-phase-wise-plan",
     "tsx": "4.21.0",
     "typescript": "7.0.2"
-  },
-  "packageManager": "pnpm@11.4.0"
+  }
 }
