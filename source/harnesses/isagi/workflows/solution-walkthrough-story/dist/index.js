@@ -1525,13 +1525,13 @@ var deckBuilder = {
   effort: "medium"
 };
 var guide = {
-  harness: "antigravity",
-  model: "gemini-4-neon",
+  harness: "claude",
+  model: "opus",
   effort: "medium"
 };
 var lessonPlanner = {
-  harness: "antigravity",
-  model: "claude-opus-5-5",
+  harness: "claude",
+  model: "opus",
   effort: "high"
 };
 var deckArchitect = {

@@ -13,14 +13,14 @@ export const deckBuilder = {
 } satisfies AgentProfile;
 
 export const guide = {
-  harness: 'antigravity',
-  model: 'gemini-4-neon',
+  harness: 'claude',
+  model: 'opus',
   effort: 'medium',
 } satisfies AgentProfile;
 
 export const lessonPlanner = {
-  harness: 'antigravity',
-  model: 'claude-opus-5-5',
+  harness: 'claude',
+  model: 'opus',
   effort: 'high',
 } satisfies AgentProfile;
 
