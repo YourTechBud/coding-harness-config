@@ -526,8 +526,8 @@ function g3(e) {
 
 // ../design-curriculum/src/constants.ts
 var curriculumDesigner = {
-  harness: "antigravity",
-  model: "claude-opus-5-5",
+  harness: "claude",
+  model: "opus",
   effort: "medium"
 };
 

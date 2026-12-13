@@ -348,8 +348,8 @@ async function failStep(ctx, feedback, diagnostic) {
 
 // src/constants.ts
 var curriculumDesigner = {
-  harness: "antigravity",
-  model: "claude-opus-5-5",
+  harness: "claude",
+  model: "opus",
   effort: "medium"
 };
 
