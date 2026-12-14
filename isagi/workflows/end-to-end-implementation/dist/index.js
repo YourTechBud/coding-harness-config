@@ -4512,6 +4512,7 @@ var CheckpointGraph = m({
 
 // src/graphs/sessions.ts
 var ALIGNMENT = [{ kind: "skill", name: "alignment" }];
+var DESIGNING_UI = [{ kind: "skill", name: "designing-ui" }];
 var UiReadinessJudgment = createJudgmentGraph({ key: "EndToEndImplementationUiReadiness", title: "Judge UI readiness", parse: parseUiReadiness });
 var PrepareImplementationGraph = m({
   key: "EndToEndImplementationPrepare",
@@ -4544,7 +4545,7 @@ var PrepareImplementationGraph = m({
       parameters: (state) => ({
         label: "UI discovery",
         session: { kind: "spawn", ...uiAgent },
-        modifiers: ALIGNMENT,
+        modifiers: DESIGNING_UI,
         prompt: uiDiscoveryPrompt({ story: state.story, ...designPaths }),
         feedback: { phase: "Discovering UI mocks" }
       }),

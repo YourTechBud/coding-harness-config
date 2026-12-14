@@ -23,11 +23,12 @@ import { CheckpointGraph, type CheckpointOutput, type CheckpointParameters } fro
 import { designPaths, entryPlanPath, errorText, must, planDirectory, uiBriefPath, type Failed, type Failure } from './context.js';
 
 const ALIGNMENT = [{ kind: 'skill', name: 'alignment' }] as const;
+const DESIGNING_UI = [{ kind: 'skill', name: 'designing-ui' }] as const;
 
 export type SessionOutput = { readonly outcome: 'ready' } | Failed;
 
 // Prepare implementation: the old plan is removed so the planner recreates it, then a UI agent
-// aligns with the user on mocks. On Continue the same session is asked what is still open; open
+// explores mocks with the user. On Continue the same session is asked what is still open; open
 // items go back to the user until nothing is, then the agent amends the design documents, writes the
 // UI brief, and its changes are committed as a draft.
 
@@ -79,7 +80,7 @@ export const PrepareImplementationGraph = createGraph<PrepareState, {}, PrepareI
       parameters: (state) => ({
         label: 'UI discovery',
         session: { kind: 'spawn', ...uiAgent },
-        modifiers: ALIGNMENT,
+        modifiers: DESIGNING_UI,
         prompt: uiDiscoveryPrompt({ story: state.story, ...designPaths }),
         feedback: { phase: 'Discovering UI mocks' },
       }),
