@@ -32,6 +32,8 @@ Existing code is not evidence of correctness: "the rest of the codebase does it 
 
 Anchor the review in the scoped changes, then read as far outward as needed (surrounding code, sibling components, existing helpers) to judge boundaries, contracts, runtime behavior, and drift. A finding about untouched code is valid when the change introduces, amplifies, or cements the problem; otherwise the review stays on the change rather than becoming an audit.
 
+Break down the review into parts and delegate them to subagents.
+
 ## ADR Conformance
 
 Check the changes against each relevant accepted ADR for two kinds of finding:
