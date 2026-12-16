@@ -156,6 +156,24 @@ var y = {
   }
 };
 
+// src/constants.ts
+var fixer = {
+  harness: "antigravity",
+  model: "gemini-4-neon",
+  effort: "medium"
+};
+var reviewer = {
+  harness: "claude",
+  model: "opus",
+  effort: "medium"
+};
+var routingJudgment = {
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
+};
+var reviewRoundCap = 6;
+
 // ../../workflow-libraries/common-graphs/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i2(e) {
   return {
@@ -558,23 +576,6 @@ function must2(value, label) {
   return value;
 }
 
-// src/constants.ts
-var fixer = {
-  harness: "antigravity",
-  model: "gemini-4-neon",
-  effort: "medium"
-};
-var reviewer = {
-  harness: "claude",
-  model: "opus",
-  effort: "medium"
-};
-var routingJudgment = {
-  harness: "antigravity",
-  model: "gemini-4-hydrogen",
-  effort: "low"
-};
-
 // src/prompts.ts
 function initialReviewerPrompt(context) {
   return `You are the reviewer in an Isagi code review workflow, working unattended. The workflow forwards your review to an implementer, who fixes findings or pushes back and replies to you. You decide when the loop ends, and the human sees your review only when you escalate.
@@ -610,7 +611,7 @@ Run a re-review round:
 
 1. **Verify the fixes.** For every finding the implementer claims to have addressed, read the current code and confirm the fix is real and complete rather than trusting the summary.
 2. **Adjudicate the pushback.** Where the implementer declined or deferred a finding, weigh the reasoning: withdraw the finding when it holds, and hold it when it does not. A Blocker or Concern stays open until it is fixed or withdrawn.
-3. **Review again.** Do a full pass over the current change set at the same standard as your original review. The fixes are new code, so anything missed earlier is fair game. Zero new findings is a valid outcome.
+3. **Review again.** Give everything the change set touched since your last review a full review at the same standard as your original review, since the fixes are new code. Carry forward your earlier coverage of what it left untouched, and review goal alignment and cross-slice problems on the whole change again. Zero new findings is a valid outcome.
 
 Report in your usual output format, adding a fix-verification result per prior finding (verified / incomplete / not done) and your adjudication per pushback (withdrawn / held).
 
@@ -821,6 +822,25 @@ var CodeReviewGraph = m({
       parameters: (state) => ({ fixer: state.fixer, review: must2(state.review, "review"), readResponse: state.afterFixer === "rereview" }),
       onResult: (_state, { output }) => output.outcome === "failed" ? { failure: output.failure } : { fixer: output.fixer, fixerResponse: output.response }
     }),
+    decideContinuation: l(async (ctx, state) => {
+      await ctx.setUiFeedback({ kind: "warning", phase: "Waiting for your decision", message: `The review is still open after ${state.reviewRound} rounds. Keep going, or skip the review.` });
+      await ctx.log("warning", `Review round ${state.reviewRound} still needs another round; waiting for the user to keep going or skip the review.`);
+      return _({
+        wait: y.userInput([{
+          kind: "select",
+          key: "reviewDecision",
+          label: `The review is still open after ${state.reviewRound} rounds. Keep going?`,
+          options: [
+            { value: "keep-going", label: "Keep going: send this review to the implementer" },
+            { value: "skip", label: "Skip the review: discard it and finish" }
+          ]
+        }])
+      });
+    }, { title: "Decide whether the review goes on" }),
+    skipReview: l(async (ctx, state) => {
+      await ctx.log("info", `The user skipped the review after ${state.reviewRound} review rounds; the open review was discarded.`);
+      return g();
+    }, { title: "Skip the review" }),
     finish: l(async (ctx, state) => {
       await ctx.setUiFeedback({ phase: "Review loop complete" });
       if (state.fixer?.paneId != null) await ctx.closePane(state.fixer.paneId);
@@ -839,12 +859,26 @@ var CodeReviewGraph = m({
   edges: {
     afterReview: f({
       from: "review",
-      to: ["reportFailure", "finish", "fix"],
+      to: ["reportFailure", "finish", "decideContinuation", "fix"],
       choose: (state) => {
         if (state.failure) return { to: "reportFailure" };
-        return { to: state.verdict === "complete" ? "finish" : "fix" };
+        if (state.verdict === "complete") return { to: "finish" };
+        if (state.afterFixer === "rereview" && state.reviewRound >= reviewRoundCap) return { to: "decideContinuation" };
+        return { to: "fix" };
       }
     }),
+    afterDecideContinuation: f({
+      from: "decideContinuation",
+      to: ["fix", "skipReview"],
+      choose: (_state, event) => {
+        if (event.kind !== "user_input") throw new Error(`The review continuation decision resumed with an unexpected ${event.kind} event.`);
+        const decision = event.answers.reviewDecision;
+        if (decision === "keep-going") return { to: "fix" };
+        if (decision === "skip") return { to: "skipReview" };
+        throw new Error(`Expected keep-going or skip, received ${String(decision)}.`);
+      }
+    }),
+    afterSkipReview: f({ from: "skipReview", to: ["finish"], choose: () => ({ to: "finish" }) }),
     afterFix: f({
       from: "fix",
       to: ["reportFailure", "finish", "review"],

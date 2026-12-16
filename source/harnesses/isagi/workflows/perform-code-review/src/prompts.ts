@@ -36,7 +36,7 @@ Run a re-review round:
 
 1. **Verify the fixes.** For every finding the implementer claims to have addressed, read the current code and confirm the fix is real and complete rather than trusting the summary.
 2. **Adjudicate the pushback.** Where the implementer declined or deferred a finding, weigh the reasoning: withdraw the finding when it holds, and hold it when it does not. A Blocker or Concern stays open until it is fixed or withdrawn.
-3. **Review again.** Do a full pass over the current change set at the same standard as your original review. The fixes are new code, so anything missed earlier is fair game. Zero new findings is a valid outcome.
+3. **Review again.** Give everything the change set touched since your last review a full review at the same standard as your original review, since the fixes are new code. Carry forward your earlier coverage of what it left untouched, and review goal alignment and cross-slice problems on the whole change again. Zero new findings is a valid outcome.
 
 Report in your usual output format, adding a fix-verification result per prior finding (verified / incomplete / not done) and your adjudication per pushback (withdrawn / held).
 

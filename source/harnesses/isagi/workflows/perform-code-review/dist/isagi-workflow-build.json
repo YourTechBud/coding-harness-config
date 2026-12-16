@@ -10,15 +10,15 @@
     "version": "0.1.3"
   },
   "source": {
-    "sha256": "fecd47e847827c8b4aaebab7d08e95739496fe92ceb674951fb39938f92a85e1"
+    "sha256": "d4b6d89cafb0f21d9ba4334747d22974d6da0e21f04f730111e48662e5403948"
   },
   "artifact": {
     "entry": "dist/index.js",
-    "sha256": "2ce6292db4461aaa484c2ddcedc964b086329e016cbc1348b3a997619d4b12a3"
+    "sha256": "cdb681dd569d18d97fae2ab8679d83e795590d2a74f6ccb887ca07ad41c2c45a"
   },
   "structure": {
     "descriptorVersion": 2,
-    "sha256": "f65e06da4beb1deb434a38f2e6a402b867ac15e64fcced4908126fa9d330dd88",
+    "sha256": "16e1d21903d676ee44128dfc82d89b617dc2c65ec11a4f4bea3e5906df94179d",
     "rootGraphKey": "CodeReview",
     "graphCount": 5
   }

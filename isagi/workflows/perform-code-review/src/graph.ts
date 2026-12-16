@@ -6,9 +6,12 @@ import {
   outcome,
   reduce,
   subgraph,
+  suspend,
+  wait,
 } from '@yourtechbudstudio/isagi-workflow-sdk';
 import type { AgentPane } from 'isagi-workflow-common-graphs';
 
+import { reviewRoundCap } from './constants.js';
 import { must, type Failure } from './graphs/common.js';
 import { FixRoundGraph, type FixRoundOutput, type FixRoundParameters } from './graphs/fix-round.js';
 import { ReviewRoundGraph, type ReviewRoundOutput, type ReviewRoundParameters } from './graphs/review-round.js';
@@ -37,7 +40,8 @@ type State = {
 };
 
 // Business view: review, then fix and re-review until the reviewer closes the loop, then close the
-// panes this workflow created. A caller-supplied fixer session is never closed.
+// panes this workflow created. A caller-supplied fixer session is never closed. Once the review count
+// reaches the cap, every review that still needs another round asks the human to keep going or skip.
 export const CodeReviewGraph = createGraph<State, {}, CodeReviewParameters, CodeReviewOutput>({
   key: 'CodeReview',
   title: 'Code review loop',
@@ -85,6 +89,27 @@ export const CodeReviewGraph = createGraph<State, {}, CodeReviewParameters, Code
         : { fixer: output.fixer, fixerResponse: output.response }),
     }),
 
+    decideContinuation: operation<State, State>(async (ctx, state) => {
+      await ctx.setUiFeedback({ kind: 'warning', phase: 'Waiting for your decision', message: `The review is still open after ${state.reviewRound} rounds. Keep going, or skip the review.` });
+      await ctx.log('warning', `Review round ${state.reviewRound} still needs another round; waiting for the user to keep going or skip the review.`);
+      return suspend({
+        wait: wait.userInput([{
+          kind: 'select',
+          key: 'reviewDecision',
+          label: `The review is still open after ${state.reviewRound} rounds. Keep going?`,
+          options: [
+            { value: 'keep-going', label: 'Keep going: send this review to the implementer' },
+            { value: 'skip', label: 'Skip the review: discard it and finish' },
+          ],
+        }]),
+      });
+    }, { title: 'Decide whether the review goes on' }),
+
+    skipReview: operation<State, State>(async (ctx, state) => {
+      await ctx.log('info', `The user skipped the review after ${state.reviewRound} review rounds; the open review was discarded.`);
+      return complete();
+    }, { title: 'Skip the review' }),
+
     finish: operation<State, State>(async (ctx, state) => {
       await ctx.setUiFeedback({ phase: 'Review loop complete' });
       if (state.fixer?.paneId != null) await ctx.closePane(state.fixer.paneId);
@@ -104,12 +129,26 @@ export const CodeReviewGraph = createGraph<State, {}, CodeReviewParameters, Code
   edges: {
     afterReview: edge<State, State>({
       from: 'review',
-      to: ['reportFailure', 'finish', 'fix'],
+      to: ['reportFailure', 'finish', 'decideContinuation', 'fix'],
       choose: (state) => {
         if (state.failure) return { to: 'reportFailure' };
-        return { to: state.verdict === 'complete' ? 'finish' : 'fix' };
+        if (state.verdict === 'complete') return { to: 'finish' };
+        if (state.afterFixer === 'rereview' && state.reviewRound >= reviewRoundCap) return { to: 'decideContinuation' };
+        return { to: 'fix' };
       },
     }),
+    afterDecideContinuation: edge<State, State>({
+      from: 'decideContinuation',
+      to: ['fix', 'skipReview'],
+      choose: (_state, event) => {
+        if (event.kind !== 'user_input') throw new Error(`The review continuation decision resumed with an unexpected ${event.kind} event.`);
+        const decision = event.answers.reviewDecision;
+        if (decision === 'keep-going') return { to: 'fix' };
+        if (decision === 'skip') return { to: 'skipReview' };
+        throw new Error(`Expected keep-going or skip, received ${String(decision)}.`);
+      },
+    }),
+    afterSkipReview: edge<State, State>({ from: 'skipReview', to: ['finish'], choose: () => ({ to: 'finish' }) }),
     afterFix: edge<State, State>({
       from: 'fix',
       to: ['reportFailure', 'finish', 'review'],
