@@ -6241,8 +6241,8 @@ var deckBuilder = {
   effort: "medium"
 };
 var guide = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "medium"
 };
 var lessonPlanner = {
