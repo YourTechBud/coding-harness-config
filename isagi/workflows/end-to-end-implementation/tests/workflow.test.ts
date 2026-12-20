@@ -38,6 +38,7 @@ import {
   reviewDirectory,
   storyCheckpoint,
   uiBriefPath,
+  walkthroughPlanPath,
   type DesignSummary,
   type ImplementationResult,
   type WalkthroughResult,
@@ -72,7 +73,7 @@ test('command, parse, and placement capture the end-to-end controls and always r
   const manifest = await workflow.command(origin);
   assert.deepEqual(manifest.inputs?.map(({ key }) => key), ['story', 'familiarity', 'technicalDepth', 'deliveryMechanism', 'submitPullRequest']);
   const parameters = await workflow.parse(origin, { story: ` ${story} ` });
-  assert.deepEqual(parameters, { story, familiarity: 'new', technicalDepth: 'system-design', deliveryMechanism: 'socratic-walkthrough', submitPullRequest: 'yes' });
+  assert.deepEqual(parameters, { story, familiarity: 'new', technicalDepth: 'system-design', deliveryMechanism: 'interactive-walkthrough', submitPullRequest: 'yes' });
   assert.throws(() => workflow.parse(origin, { story, submitPullRequest: 'maybe' }), /submitPullRequest must be one of yes, no/);
   const placementContext = {
     origin,
@@ -178,29 +179,30 @@ test('an existing walkthrough HTML skips the presentation child and waits for ap
   assert.equal(approval.to, 'prepareImplementation');
 });
 
-test('Socratic mode does not treat an existing HTML presentation as its walkthrough', async (t) => {
+test('interactive walkthrough mode does not treat an existing HTML presentation as its walkthrough', async (t) => {
   const worktreePath = tempWorktree(t);
   writeArtifact(worktreePath, presentationPath, '<main></main>');
-  const checked = await visit(WalkthroughGraph, 'checkPresentation', workflowHarness(worktreePath).ctx, WalkthroughGraph.init(destination(worktreePath), walkthroughControls('socratic-walkthrough')));
+  const checked = await visit(WalkthroughGraph, 'checkPresentation', workflowHarness(worktreePath).ctx, WalkthroughGraph.init(destination(worktreePath), walkthroughControls('interactive-walkthrough')));
   assert.equal(checked.to, 'runWalkthrough');
   assert.deepEqual(subgraphParameters<SolutionWalkthroughParameters>(WalkthroughGraph, 'runWalkthrough', checked.state), {
     story,
     sources: designPaths,
     reviewDirectory,
     audienceProfile: { familiarity: 'familiar', technicalDepth: 'implementation' },
-    deliveryMechanism: 'socratic-walkthrough',
+    deliveryMechanism: 'interactive-walkthrough',
   });
 });
 
-test('presentation and Socratic results are kept, and obsolete result shapes are rejected', () => {
+test('presentation and interactive walkthrough results are kept, and obsolete result shapes are rejected', () => {
   const presentation = WalkthroughGraph.init(destination(), walkthroughControls('presentation'));
   const created = visitSubgraph(WalkthroughGraph, 'runWalkthrough', presentation, walkthroughResult(presentationResult()));
   assert.deepEqual(created.state.walkthrough, presentationResult());
-  const socratic = WalkthroughGraph.init(destination(), walkthroughControls('socratic-walkthrough'));
-  const discussed = visitSubgraph(WalkthroughGraph, 'runWalkthrough', socratic, walkthroughResult({ outcome: 'socratic-walkthrough-completed', curriculumPath }));
-  assert.deepEqual(discussed.state.walkthrough, { outcome: 'socratic-walkthrough-completed', curriculumPath });
+  const interactive = WalkthroughGraph.init(destination(), walkthroughControls('interactive-walkthrough'));
+  const discussed = visitSubgraph(WalkthroughGraph, 'runWalkthrough', interactive, walkthroughResult({ outcome: 'interactive-walkthrough-completed', walkthroughPlanPath }));
+  assert.deepEqual(discussed.state.walkthrough, { outcome: 'interactive-walkthrough-completed', walkthroughPlanPath });
 
-  assert.match(visitSubgraph(WalkthroughGraph, 'runWalkthrough', socratic, walkthroughResult(presentationResult())).state.failure?.diagnostic ?? '', /does not match Socratic mode/);
+  assert.match(visitSubgraph(WalkthroughGraph, 'runWalkthrough', interactive, walkthroughResult(presentationResult())).state.failure?.diagnostic ?? '', /does not match interactive walkthrough mode/);
+  assert.match(visitSubgraph(WalkthroughGraph, 'runWalkthrough', interactive, walkthroughResult({ outcome: 'interactive-walkthrough-completed', walkthroughPlanPath: 'old/plan.md' })).state.failure?.diagnostic ?? '', /unexpected walkthrough plan path/);
   assert.match(visitSubgraph(WalkthroughGraph, 'runWalkthrough', presentation, walkthroughResult({ ...presentationResult(), deckPlanPath: 'old/deck.json' })).state.failure?.diagnostic ?? '', /unexpected presentation paths/);
   assert.match(visitSubgraph(WalkthroughGraph, 'runWalkthrough', presentation, walkthroughResult({ ...presentationResult(), curriculumPath: 'old/curriculum.json' })).state.failure?.diagnostic ?? '', /unexpected curriculum path/);
 });
@@ -493,7 +495,7 @@ test('a failed phase stops the wrapper with its diagnostic', async () => {
   assert.deepEqual(root.outcomes.failed!.output(reported.state), { outcome: 'failed', reason: 'design-architecture failed: reviewer died' });
 });
 
-function walkthroughControls(deliveryMechanism: 'presentation' | 'socratic-walkthrough') {
+function walkthroughControls(deliveryMechanism: 'presentation' | 'interactive-walkthrough') {
   return { story, familiarity: 'familiar', technicalDepth: 'implementation', deliveryMechanism } as const;
 }
 

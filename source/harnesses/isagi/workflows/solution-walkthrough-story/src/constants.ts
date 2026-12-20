@@ -18,10 +18,28 @@ export const guide = {
   effort: 'medium',
 } satisfies AgentProfile;
 
-export const lessonPlanner = {
+export const walkthroughPlanner = {
+  harness: 'antigravity',
+  model: 'gemini-4-neon',
+  effort: 'high',
+} satisfies AgentProfile;
+
+export const walkthroughPlanReviewer = {
   harness: 'claude',
   model: 'opus',
   effort: 'high',
+} satisfies AgentProfile;
+
+export const walkthroughPlanWriterJudgment = {
+  harness: 'antigravity',
+  model: 'gemini-4-hydrogen',
+  effort: 'low',
+} satisfies AgentProfile;
+
+export const walkthroughPlanReviewerJudgment = {
+  harness: 'antigravity',
+  model: 'gemini-4-hydrogen',
+  effort: 'low',
 } satisfies AgentProfile;
 
 export const deckArchitect = {

@@ -21,7 +21,7 @@ type Variables = {
 export default defineWorkflow({
   command: () => ({
     title: 'Solution Walkthrough Story',
-    description: 'Reuse or create the curriculum and deck plan, then build a presentation or start a Socratic walkthrough.',
+    description: 'Build a standalone presentation or run a reviewed interactive walkthrough of the proposed design.',
     hidden: true,
     inputs: [
       { kind: 'text', key: 'story', label: 'Story or story URL' },
@@ -56,7 +56,7 @@ export default defineWorkflow({
         label: 'How should this walkthrough be delivered?',
         options: [
           { value: 'presentation', label: 'Presentation', hint: 'Reuse approved planning artifacts when present and rebuild the standalone deck.' },
-          { value: 'socratic-walkthrough', label: 'Socratic walkthrough', hint: 'Explore the approved curriculum through an interactive guide.' },
+          { value: 'interactive-walkthrough', label: 'Interactive walkthrough', hint: 'Plan, review, and walk through the proposed design with an interactive guide.' },
         ],
         default: 'presentation',
       },

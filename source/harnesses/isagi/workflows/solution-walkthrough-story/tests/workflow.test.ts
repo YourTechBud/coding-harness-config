@@ -48,8 +48,8 @@ test('parse and init create the canonical presentation state', async () => {
   assert.deepEqual(state.context.paths, walkthroughPaths(reviewDirectory));
 });
 
-test('delivery mechanism accepts only presentation and Socratic walkthrough', async () => {
-  const socratic = await workflow.parse(origin, { story: 'Story', deliveryMechanism: 'socratic-walkthrough' });
-  assert.equal(socratic.deliveryMechanism, 'socratic-walkthrough');
+test('delivery mechanism accepts only presentation and interactive walkthrough', async () => {
+  const interactive = await workflow.parse(origin, { story: 'Story', deliveryMechanism: 'interactive-walkthrough' });
+  assert.equal(interactive.deliveryMechanism, 'interactive-walkthrough');
   assert.throws(() => workflow.parse(origin, { story: 'Story', deliveryMechanism: 'guided-tutorial' }), /deliveryMechanism must be one of/);
 });

@@ -14,9 +14,9 @@ export type PresentationCreated = {
   readonly presentationPath: string;
 } & PresentationMetrics;
 
-export type SocraticCompleted = {
-  readonly outcome: 'socratic-walkthrough-completed';
-  readonly curriculumPath: string;
+export type InteractiveWalkthroughCompleted = {
+  readonly outcome: 'interactive-walkthrough-completed';
+  readonly walkthroughPlanPath: string;
 };
 
 export const SHOW_ME_MODIFIER = [{ kind: 'skill', name: 'show-me' }] as const;

@@ -283,6 +283,16 @@ function m2(e) {
     ...e
   };
 }
+function g2(e) {
+  return e && "update" in e ? {
+    ...i2("operation-result"),
+    type: "complete",
+    update: e.update
+  } : {
+    ...i2("operation-result"),
+    type: "complete"
+  };
+}
 function _2(e) {
   return "update" in e ? {
     ...i2("operation-result"),
@@ -321,6 +331,23 @@ var y2 = {
       kind: "headless_agent",
       operations: t
     };
+  }
+};
+var b = {
+  isAgentTurn(e) {
+    return e.kind === "agent_turn";
+  },
+  isHeadless(e) {
+    return e.kind === "headless_agent";
+  },
+  requireHeadless(e, t) {
+    if (e.kind !== "headless_agent") throw Error(`Expected a headless agent event; received "${e.kind}".`);
+    let n = e.results.find((e2) => e2.operationId === t);
+    if (!n) throw Error(`The headless agent event carries no result for operation "${t}".`);
+    return n;
+  },
+  isSubgraph(e) {
+    return e.kind === "subgraph";
   }
 };
 
@@ -412,6 +439,78 @@ function must2(value, label) {
   return value;
 }
 
+// ../../workflow-libraries/common-graphs/src/judgment.ts
+var MAX_ATTEMPTS = 3;
+function createJudgmentGraph(spec) {
+  return m2({
+    key: spec.key,
+    title: spec.title,
+    label: (parameters) => `Route the ${parameters.label}`,
+    init: (_destination, request) => ({ request, operationId: null, attempts: 0, error: null, route: null }),
+    state: {
+      request: c2.replace(),
+      operationId: c2.replace(),
+      attempts: c2.replace(),
+      error: c2.replace(),
+      route: c2.replace()
+    },
+    entry: "judge",
+    nodes: {
+      judge: l2(async (ctx, state) => {
+        const { label, profile, prompt, feedback } = state.request;
+        if (feedback) await ctx.setUiFeedback(feedback);
+        const handle = await ctx.runHeadlessAgent({ ...profile, prompt });
+        await ctx.log("info", `Started ${label} routing judgment ${handle.operationId} (attempt ${state.attempts + 1}/${MAX_ATTEMPTS}).`);
+        return _2({ update: { operationId: handle.operationId, attempts: state.attempts + 1 }, wait: y2.headlessAgent(handle) });
+      }, { title: "Run the judgment" }),
+      askUser: l2(async (ctx, state) => {
+        const { label } = state.request;
+        await ctx.setUiFeedback({ kind: "warning", phase: `The ${label} response could not be routed`, message: `The ${label} judgment failed ${MAX_ATTEMPTS} times. Check the logs, then select Continue to read the latest response and judge it again.` });
+        await ctx.log("warning", `${label} routing failed: ${state.error ?? "unknown error"}`);
+        return _2({ wait: y2.userContinue(`The ${label} response could not be routed. Continue to judge it again.`) });
+      }, { title: "Ask the user before judging again" })
+    },
+    edges: {
+      afterJudge: f2({
+        from: "judge",
+        to: ["judged", "judge", "askUser"],
+        choose: (state, event) => routeJudgment(state, event, spec.parse)
+      }),
+      afterAskUser: f2({ from: "askUser", to: ["rejudge"], choose: () => ({ to: "rejudge" }) })
+    },
+    outcomes: {
+      judged: p2({
+        kind: "success",
+        title: "Judged",
+        output: (state) => {
+          if (state.route === null) throw new Error("Judgment state is missing its route.");
+          return { outcome: "judged", route: state.route };
+        }
+      }),
+      rejudge: p2({ kind: "success", title: "Judge again", output: () => ({ outcome: "rejudge" }) })
+    }
+  });
+}
+function routeJudgment(state, event, parse) {
+  if (state.operationId === null) throw new Error("Judgment state is missing its operation.");
+  const result = b.requireHeadless(event, state.operationId);
+  let error;
+  if (result.status === "completed") {
+    try {
+      return { to: "judged", update: { route: parse(result.output ?? ""), error: null } };
+    } catch (parseError) {
+      error = parseError instanceof Error ? parseError.message : String(parseError);
+    }
+  } else {
+    error = `Judgment did not complete${result.error ? `: ${result.error}` : ""}.`;
+  }
+  return { to: state.attempts < MAX_ATTEMPTS ? "judge" : "askUser", update: { error } };
+}
+
+// ../../workflow-libraries/common-graphs/src/reviewed-artifact.ts
+import { stat } from "node:fs/promises";
+import { resolve } from "node:path";
+
 // ../../workflow-libraries/common-graphs/src/fail-step.ts
 async function failStep(ctx, feedback, diagnostic) {
   await ctx.setUiFeedback({ kind: "error", ...feedback });
@@ -419,9 +518,390 @@ async function failStep(ctx, feedback, diagnostic) {
   throw new Error(diagnostic);
 }
 
+// ../../workflow-libraries/common-graphs/src/reviewed-artifact.ts
+var MAX_WRITER_RECOVERIES = 1;
+function createReviewedArtifactGraph(config) {
+  const writer = createWriterGraph(config);
+  const review = createReviewGraph(config);
+  return m2({
+    key: config.key,
+    title: config.title,
+    init: (_destination, context) => ({ context, writer: null, reviewer: null, writerResponse: null, review: null, reviewRound: 0, verdict: null, reviewReason: null, failure: null }),
+    state: {
+      context: c2.replace(),
+      writer: c2.replace(),
+      reviewer: c2.replace(),
+      writerResponse: c2.replace(),
+      review: c2.replace(),
+      reviewRound: c2.replace(),
+      verdict: c2.replace(),
+      reviewReason: c2.replace(),
+      failure: c2.replace()
+    },
+    entry: "write",
+    nodes: {
+      write: u2({
+        graph: writer,
+        title: "Write the artifact",
+        parameters: (state) => ({ context: state.context, writer: null, review: null }),
+        onResult: (_state, { output }) => output.outcome === "failed" ? { failure: output.failure } : { writer: output.writer, writerResponse: output.response }
+      }),
+      review: u2({
+        graph: review,
+        title: "Review the artifact",
+        label: (state) => `Review round ${state.reviewer ? state.reviewRound + 1 : 1}`,
+        parameters: (state) => ({ context: state.context, reviewer: state.reviewer, writerResponse: state.writerResponse, round: state.reviewer ? state.reviewRound + 1 : 1 }),
+        onResult: (_state, { output }) => output.outcome === "failed" ? { failure: output.failure } : { reviewer: output.reviewer, review: output.review, verdict: output.verdict, reviewReason: output.reason, reviewRound: output.round }
+      }),
+      revise: u2({
+        graph: writer,
+        title: "Revise the artifact",
+        parameters: (state) => ({ context: state.context, writer: must3(state.writer, "writer"), review: must3(state.review, "review") }),
+        onResult: (_state, { output }) => output.outcome === "failed" ? { failure: output.failure } : { writerResponse: output.response }
+      }),
+      askHuman: l2(async (ctx, state) => {
+        const reason = must3(state.reviewReason, "review decision");
+        const message = `${reason} Resolve it with ${config.roles.reviewer.toLowerCase()}, then select Continue.`;
+        await ctx.setUiFeedback({ kind: "warning", phase: "Waiting for your decision", message });
+        await ctx.log("warning", `${config.roundLabel} ${state.reviewRound} needs a human decision: ${reason}
+${must3(state.review, "review")}`);
+        return _2({ wait: y2.userContinue(message) });
+      }, { title: "Wait for your decision" }),
+      restate: u2({
+        graph: review,
+        title: "Restate the review with your decision",
+        label: (state) => `Restate review round ${state.reviewRound}`,
+        parameters: (state) => ({ context: state.context, reviewer: must3(state.reviewer, "reviewer"), writerResponse: null, round: state.reviewRound, restate: true }),
+        onResult: (_state, { output }) => output.outcome === "failed" ? { failure: output.failure } : { reviewer: output.reviewer, review: output.review, verdict: output.verdict, reviewReason: output.reason, reviewRound: output.round }
+      }),
+      finish: l2(async (ctx, state) => {
+        await ctx.setUiFeedback({ phase: config.phases.complete });
+        await ctx.closePane(ownedPane(must3(state.writer, "writer")));
+        await ctx.closePane(ownedPane(must3(state.reviewer, "reviewer")));
+        await ctx.log("info", `${config.phases.complete} after ${state.reviewRound} review rounds.`);
+        return g2();
+      }, { title: "Close the writer and reviewer" }),
+      reportFailure: l2(async (ctx, state) => {
+        const failure = must3(state.failure, "failure");
+        await ctx.setUiFeedback({ kind: "error", phase: config.phases.failed, message: failure.message });
+        await ctx.log("error", failure.diagnostic);
+        return g2();
+      }, { title: "Report the failure" })
+    },
+    edges: {
+      afterWrite: f2({ from: "write", to: ["review", "reportFailure"], choose: (state) => ({ to: state.failure ? "reportFailure" : "review" }) }),
+      afterReview: f2({
+        from: "review",
+        to: ["finish", "revise", "askHuman", "reportFailure"],
+        choose: (state) => {
+          if (state.failure) return { to: "reportFailure" };
+          if (state.verdict === "human-decision") return { to: "askHuman" };
+          return { to: state.verdict === "complete" ? "finish" : "revise" };
+        }
+      }),
+      afterRevise: f2({ from: "revise", to: ["review", "reportFailure"], choose: (state) => ({ to: state.failure ? "reportFailure" : "review" }) }),
+      afterAskHuman: f2({ from: "askHuman", to: ["restate"], choose: (_state, event) => {
+        if (event.kind !== "user_continue") throw new Error(`The human decision resumed with an unexpected ${event.kind} event.`);
+        return { to: "restate" };
+      } }),
+      afterRestate: f2({
+        from: "restate",
+        to: ["revise", "askHuman", "reportFailure"],
+        choose: (state) => {
+          if (state.failure) return { to: "reportFailure" };
+          return { to: state.verdict === "human-decision" ? "askHuman" : "revise" };
+        }
+      }),
+      afterFinish: f2({ from: "finish", to: ["reviewed"], choose: () => ({ to: "reviewed" }) }),
+      afterReportFailure: f2({ from: "reportFailure", to: ["failed"], choose: () => ({ to: "failed" }) })
+    },
+    outcomes: {
+      reviewed: p2({ kind: "success", title: "Artifact reviewed", output: (state) => ({ outcome: "artifact-reviewed", artifactPath: state.context.artifactPath, reviewCount: state.reviewRound }) }),
+      failed: p2({ kind: "failure", title: "Artifact not reviewed", output: (state) => ({ outcome: "failed", reason: must3(state.failure, "failure").diagnostic }) })
+    }
+  });
+}
+function createWriterGraph(config) {
+  const judgment = createJudgmentGraph({ key: `${config.key}WriterJudgment`, title: "Route the writer", parse: config.parse.writerRoute });
+  const role = config.roles.writer;
+  const resubmit = config.resubmitOnHarnessError ? { resubmitOnHarnessError: config.resubmitOnHarnessError } : {};
+  return m2({
+    key: `${config.key}Writer`,
+    title: "Writer turn",
+    label: (parameters) => parameters.writer ? "Revise the artifact" : "Write the artifact",
+    init: (destination, parameters) => ({
+      repositoryPath: destination.worktreePath,
+      ...parameters,
+      turn: null,
+      response: null,
+      artifactExists: false,
+      recoveryAttempts: 0,
+      route: null,
+      routingReason: null,
+      failure: null
+    }),
+    state: {
+      repositoryPath: c2.replace(),
+      context: c2.replace(),
+      writer: c2.replace(),
+      review: c2.replace(),
+      turn: c2.replace(),
+      response: c2.replace(),
+      artifactExists: c2.replace(),
+      recoveryAttempts: c2.replace(),
+      route: c2.replace(),
+      routingReason: c2.replace(),
+      failure: c2.replace()
+    },
+    entry: "prompt",
+    nodes: {
+      prompt: agentTurn({
+        title: "Prompt the writer",
+        parameters: (state) => state.writer === null ? {
+          label: role,
+          session: { kind: "spawn", ...config.profiles.writer },
+          modifiers: [{ kind: "skill", name: config.skill }],
+          prompt: config.prompts.initialWriter({ ...state.context, repositoryPath: state.repositoryPath }),
+          feedback: { phase: config.phases.writing },
+          ...resubmit
+        } : {
+          label: role,
+          session: { kind: "existing", ...state.writer },
+          prompt: config.prompts.reviewToWriter(must3(state.review, "review")),
+          feedback: { phase: config.phases.revising },
+          ...resubmit
+        },
+        onResult: (_state, turn) => ({ turn, writer: turn.agent })
+      }),
+      readResponse: l2(async (ctx, state) => {
+        const writer = must3(state.writer, "writer");
+        const response = config.latestAssistantTurnText(await ctx.getConversationHistory(writer.agentSessionId));
+        if (response) {
+          const artifactExists2 = await artifactFileExists(resolve(state.repositoryPath, state.context.artifactPath));
+          return g2({ update: { response, artifactExists: artifactExists2 } });
+        }
+        return failStep(ctx, { phase: config.phases.failed, message: "No writer response was found" }, `writer session ${writer.agentSessionId} has no complete assistant turn to inspect.`);
+      }, { title: "Read the writer's reply" }),
+      judge: u2({
+        graph: judgment,
+        title: "Route the writer",
+        parameters: (state) => ({
+          label: "writer",
+          profile: config.profiles.writerJudgment,
+          prompt: config.prompts.writerRouting({ writerResponse: must3(state.response, "writer response"), artifactPath: state.context.artifactPath, artifactExists: state.artifactExists }),
+          feedback: { phase: config.phases.checkingWriter }
+        }),
+        onResult: (_state, { output }) => output.outcome === "judged" ? { route: output.route.outcome, routingReason: output.route.reason } : { route: null, routingReason: null }
+      }),
+      askUser: l2(async (ctx, state) => {
+        const writer = must3(state.writer, "writer");
+        const phase = "The writer needs help finishing the artifact";
+        const reason = state.artifactExists ? must3(state.routingReason, "writer routing reason") : `The artifact file is missing or empty at ${state.context.artifactPath}.`;
+        const message = `${reason} Resolve it with ${role.toLowerCase()}, then select Continue.`;
+        await ctx.setUiFeedback({ kind: "warning", phase, message });
+        await ctx.log("warning", `Writer session ${writer.agentSessionId}: ${phase}. ${reason}
+Latest response:
+${must3(state.response, "writer response")}`);
+        return _2({ wait: y2.userContinue(message) });
+      }, { title: "Ask the user to resolve the writer" }),
+      nudge: agentTurn({
+        title: "Ask the writer to resume",
+        parameters: (state) => ({
+          label: role,
+          session: { kind: "existing", ...must3(state.writer, "writer") },
+          prompt: config.prompts.retryWriter(),
+          feedback: { phase: config.phases.recoveringWriter },
+          ...resubmit
+        }),
+        onResult: (state, turn) => ({ turn, recoveryAttempts: state.recoveryAttempts + 1 })
+      })
+    },
+    edges: {
+      afterPrompt: afterWriterTurn("prompt", role),
+      afterReadResponse: f2({ from: "readResponse", to: ["judge"], choose: () => ({ to: "judge" }) }),
+      afterJudge: f2({
+        from: "judge",
+        to: ["ready", "nudge", "askUser", "readResponse"],
+        choose: (state) => {
+          if (state.route === null) return { to: "readResponse" };
+          if (state.route === "ready" && state.artifactExists) return { to: "ready" };
+          return { to: state.recoveryAttempts < MAX_WRITER_RECOVERIES ? "nudge" : "askUser" };
+        }
+      }),
+      afterAskUser: f2({
+        from: "askUser",
+        to: ["nudge"],
+        choose: (_state, event) => {
+          if (event.kind !== "user_continue") throw new Error(`The writer recovery resumed with an unexpected ${event.kind} event.`);
+          return { to: "nudge" };
+        }
+      }),
+      afterNudge: afterWriterTurn("nudge", role, "readResponse")
+    },
+    outcomes: {
+      ready: p2({ kind: "success", title: "Writer ready", output: (state) => ({ outcome: "ready", writer: must3(state.writer, "writer"), response: must3(state.response, "writer response") }) }),
+      failed: p2({ kind: "failure", title: "Writer failed", output: (state) => ({ outcome: "failed", failure: must3(state.failure, "failure") }) })
+    }
+  });
+  function afterWriterTurn(from, label, next = "readResponse") {
+    return f2({ from, to: [next, "failed"], choose: (state) => afterTurn(state, label, next) });
+  }
+}
+function createReviewGraph(config) {
+  const judgment = createJudgmentGraph({ key: `${config.key}ReviewJudgment`, title: "Route the review", parse: config.parse.reviewerRoute });
+  const role = config.roles.reviewer;
+  const resubmit = config.resubmitOnHarnessError ? { resubmitOnHarnessError: config.resubmitOnHarnessError } : {};
+  return m2({
+    key: `${config.key}Review`,
+    title: "Review round",
+    label: (parameters) => `${parameters.restate ? "Restate review" : "Review"} round ${parameters.round}`,
+    init: (destination, parameters) => ({ repositoryPath: destination.worktreePath, ...parameters, restate: parameters.restate ?? false, turn: null, review: null, verdict: null, routingReason: null, failure: null }),
+    state: {
+      repositoryPath: c2.replace(),
+      context: c2.replace(),
+      reviewer: c2.replace(),
+      writerResponse: c2.replace(),
+      round: c2.replace(),
+      restate: c2.replace(),
+      turn: c2.replace(),
+      review: c2.replace(),
+      verdict: c2.replace(),
+      routingReason: c2.replace(),
+      failure: c2.replace()
+    },
+    entry: "prompt",
+    nodes: {
+      prompt: agentTurn({
+        title: "Prompt the reviewer",
+        parameters: (state) => state.reviewer === null ? {
+          label: role,
+          session: { kind: "spawn", ...config.profiles.reviewer },
+          modifiers: [{ kind: "skill", name: config.skill }],
+          prompt: config.prompts.initialReviewer({ ...state.context, repositoryPath: state.repositoryPath }),
+          feedback: { phase: config.phases.reviewing },
+          ...resubmit
+        } : state.restate ? {
+          label: role,
+          session: { kind: "existing", ...state.reviewer },
+          prompt: config.prompts.restateReview(),
+          feedback: { phase: config.phases.restating },
+          ...resubmit
+        } : {
+          label: role,
+          session: { kind: "existing", ...state.reviewer },
+          prompt: config.prompts.writerToReviewer(must3(state.writerResponse, "writer response")),
+          feedback: { phase: config.phases.rereviewing },
+          ...resubmit
+        },
+        onResult: (_state, turn) => ({ turn, reviewer: turn.agent })
+      }),
+      readReview: l2(async (ctx, state) => {
+        const reviewer = must3(state.reviewer, "reviewer");
+        const review = config.latestAssistantTurnText(await ctx.getConversationHistory(reviewer.agentSessionId));
+        if (review) return g2({ update: { review } });
+        return failStep(ctx, { phase: config.phases.failed, message: "No reviewer response was found" }, `reviewer session ${reviewer.agentSessionId} has no complete assistant turn to inspect.`);
+      }, { title: "Read the reviewer's reply" }),
+      judge: u2({
+        graph: judgment,
+        title: "Route the review",
+        parameters: (state) => ({
+          label: "reviewer",
+          profile: config.profiles.reviewerJudgment,
+          prompt: config.prompts.reviewerRouting({ review: must3(state.review, "review") }),
+          feedback: { phase: config.phases.routingReview }
+        }),
+        onResult: (_state, { output }) => output.outcome === "judged" ? { verdict: output.route.outcome, routingReason: output.route.reason } : { verdict: null, routingReason: null }
+      })
+    },
+    edges: {
+      afterPrompt: f2({ from: "prompt", to: ["readReview", "failed"], choose: (state) => afterTurn(state, role, "readReview") }),
+      afterReadReview: f2({ from: "readReview", to: ["judge"], choose: () => ({ to: "judge" }) }),
+      afterJudge: f2({
+        from: "judge",
+        to: ["reviewed", "readReview"],
+        choose: (state) => {
+          if (state.verdict === null) return { to: "readReview" };
+          return { to: "reviewed" };
+        }
+      })
+    },
+    outcomes: {
+      reviewed: p2({
+        kind: "success",
+        title: "Reviewed",
+        output: (state) => {
+          const verdict = must3(state.verdict, "verdict");
+          return { outcome: "reviewed", verdict, reason: must3(state.routingReason, "review routing reason"), reviewer: must3(state.reviewer, "reviewer"), review: must3(state.review, "review"), round: state.round };
+        }
+      }),
+      failed: p2({ kind: "failure", title: "Review failed", output: (state) => ({ outcome: "failed", failure: must3(state.failure, "failure") }) })
+    }
+  });
+}
+async function artifactFileExists(path) {
+  try {
+    const info = await stat(path);
+    return info.isFile() && info.size > 0;
+  } catch (error) {
+    if (error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR")) return false;
+    throw error;
+  }
+}
+function afterTurn(state, label, next) {
+  const turn = must3(state.turn, "agent turn");
+  if (turn.outcome === "interrupted") return { to: "failed", update: { failure: { message: `${label} failed because its agent session ended.`, diagnostic: turn.reason } } };
+  return { to: next };
+}
+function must3(value, label) {
+  if (value === null) throw new Error(`Reviewed artifact state is missing its ${label}.`);
+  return value;
+}
+
+// ../../workflow-libraries/common-graphs/src/artifact-routing.ts
+var WRITER_ROUTING_INSTRUCTIONS = `Return exactly one JSON object with exactly these fields:
+{"outcome":"ready","reason":"The writing or revision is complete and ready for review."}
+
+Apply this precedence:
+1. Return "ready" when the artifact file exists and the writer reports completed writing or revisions for review, including an evidence-backed response that applies some findings and pushes back on others. Ready for review is separate from reviewer acceptance. Findings the reviewer can adjudicate, recorded uncertainty, and decisions the writer says need the user do not make a completed turn incomplete; the reviewer decides what to escalate to the user.
+2. Return "incomplete" when the artifact file is missing or the writer reports unfinished writing, only intended future work, or no completed artifact turn. Explain what remains in reason.
+
+Every outcome is valid on every invocation. Return a concise, nonempty reason and no confidence, commentary, markdown, or extra JSON fields.`;
+var REVIEWER_ROUTING_INSTRUCTIONS = `Return exactly one JSON object with exactly these fields:
+{"outcome":"revise","reason":"The artifact needs corrections."}
+
+Apply this precedence:
+1. Return "human-decision" when the reviewer identifies a specific unresolved decision or input that requires the user before writing or acceptance can proceed, or explicitly escalates a fundamental impasse. Name the decision in reason. A required user decision takes precedence over closure language or a contradictory "No escalation." section. An ordinary disagreement or held finding that the agents can resolve is not a human decision.
+2. Return "complete" when the reviewer explicitly closes the loop with "No re-review needed." and does not simultaneously report an open Blocker, Concern, or human decision. Optional findings may coexist with completion.
+3. Return "revise" for every other response, including any Blocker or Concern the writer can address, incomplete corrections, held findings, new findings, ambiguous closure language, and requests for another review round.
+
+Every outcome is valid on every invocation. Return a concise, nonempty reason and no confidence, commentary, markdown, or extra JSON fields.`;
+var REVIEWER_ESCALATION_AND_CLOSURE = `Always include a Human Escalation section. When a specific unresolved user decision or input blocks further writing or acceptance, explicitly state "Escalation required:", explain the decision, the recommendation, alternatives, and consequences. Escalate this decision even when you and the writer agree. Also escalate a fundamental impasse when repeated substantive disagreement is unlikely to be resolved by another exchange, explaining both positions. Otherwise state "No escalation." An ordinary disagreement or held finding the agents can resolve is not an escalation.
+
+When no Blocker, Concern, or blocking human decision remains, end with the exact line: No re-review needed.`;
+var REVIEWER_RESTATEMENT_INSTRUCTIONS = `The user has responded to your escalation in this conversation. Restate your complete review for the writer with every decision and piece of feedback from that discussion incorporated. The writer has not seen this conversation, so the restated review must stand on its own: record each decision the user settled as binding, update or drop the findings those decisions resolve, and keep every other finding in full. The artifact does not yet reflect these decisions, so keep a finding open wherever the writer still has to apply one. Escalate again only a decision the user left unresolved.`;
+function parseWriterRoute(output) {
+  return parseJudgment(output, ["ready", "incomplete"], "writer");
+}
+function parseReviewerRoute(output) {
+  return parseJudgment(output, ["complete", "revise", "human-decision"], "reviewer");
+}
+function parseJudgment(output, allowed, label) {
+  const first = output.indexOf("{");
+  const last = output.lastIndexOf("}");
+  if (first < 0 || last < first) throw new Error("Judgment output did not contain a JSON object.");
+  const value = JSON.parse(output.slice(first, last + 1));
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label} judgment must be a JSON object.`);
+  const record = value;
+  const keys = Object.keys(record);
+  if (keys.length !== 2 || !keys.includes("outcome") || !keys.includes("reason")) throw new Error(`${label} judgment must contain exactly two fields: outcome and reason.`);
+  if (typeof record.outcome !== "string" || !allowed.includes(record.outcome)) throw new Error(`${label} judgment outcome must be one of: ${allowed.join(", ")}.`);
+  if (typeof record.reason !== "string" || record.reason.trim().length === 0) throw new Error(`${label} judgment reason must be nonempty text.`);
+  return { outcome: record.outcome, reason: record.reason.trim() };
+}
+
 // ../design-curriculum/src/graph.ts
 import { mkdirSync } from "node:fs";
-import { resolve as resolve3 } from "node:path";
+import { resolve as resolve4 } from "node:path";
 
 // ../design-curriculum/node_modules/.pnpm/@yourtechbudstudio+isagi-workflow-sdk@0.1.3/node_modules/@yourtechbudstudio/isagi-workflow-sdk/dist/index.js
 function i3(e) {
@@ -533,7 +1013,7 @@ var curriculumDesigner = {
 
 // ../design-curriculum/src/contracts.ts
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve as resolve2 } from "node:path";
 
 // ../design-curriculum/src/types.ts
 var coverageRoles = ["primary", "supporting", "reference"];
@@ -600,7 +1080,7 @@ function readCurriculum(repositoryPath, teachingBrief, paths, analysis) {
   };
 }
 function assertArtifact(repositoryPath, artifactPath) {
-  const absolutePath = resolve(repositoryPath, artifactPath);
+  const absolutePath = resolve2(repositoryPath, artifactPath);
   if (!existsSync(absolutePath) || !statSync(absolutePath).isFile()) throw new Error(`Expected curriculum artifact ${artifactPath} was not created.`);
 }
 function parseCoverageItem(value, index, sources, questionIds) {
@@ -728,7 +1208,7 @@ function parseSources(value, label) {
 function readJson(repositoryPath, artifactPath) {
   assertArtifact(repositoryPath, artifactPath);
   try {
-    return JSON.parse(readFileSync(resolve(repositoryPath, artifactPath), "utf8"));
+    return JSON.parse(readFileSync(resolve2(repositoryPath, artifactPath), "utf8"));
   } catch (error) {
     throw new Error(`${artifactPath} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -774,7 +1254,7 @@ function unique(values, label) {
 
 // ../design-curriculum/src/inputs.ts
 import { existsSync as existsSync2, realpathSync, statSync as statSync2 } from "node:fs";
-import { basename, extname, isAbsolute, relative, resolve as resolve2 } from "node:path";
+import { basename, extname, isAbsolute, relative, resolve as resolve3 } from "node:path";
 function parseInputs(repositoryPath, variables) {
   const sources = parseSources2(variables.sources);
   for (const source of sources) assertSourceFile(repositoryPath, source.path);
@@ -819,7 +1299,7 @@ function parseSource(value, index) {
 function assertSourceFile(repositoryPath, path) {
   assertInsideRepository(repositoryPath, path, "source path");
   if (extname(path).toLocaleLowerCase("en-US") !== ".md") throw new Error(`Source ${path} must be a Markdown file.`);
-  const absolute = resolve2(repositoryPath, path);
+  const absolute = resolve3(repositoryPath, path);
   if (!existsSync2(absolute) || !statSync2(absolute).isFile()) throw new Error(`Source Markdown file ${path} does not exist.`);
   const repositoryRealPath = realpathSync(repositoryPath);
   const sourceRealPath = realpathSync(absolute);
@@ -827,7 +1307,7 @@ function assertSourceFile(repositoryPath, path) {
   if (fromRepository === ".." || fromRepository.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`) || isAbsolute(fromRepository)) throw new Error(`Source ${path} resolves outside the repository.`);
 }
 function assertInsideRepository(repositoryPath, path, label) {
-  const fromRepository = relative(resolve2(repositoryPath), resolve2(repositoryPath, path));
+  const fromRepository = relative(resolve3(repositoryPath), resolve3(repositoryPath, path));
   if (fromRepository === ".." || fromRepository.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`) || isAbsolute(fromRepository)) throw new Error(`${label} must stay inside the repository.`);
 }
 function sourceId(path) {
@@ -1020,7 +1500,7 @@ var DesignCurriculumGraph = m3({
   entry: "prepareOutput",
   nodes: {
     prepareOutput: l3(async (_ctx, state) => {
-      mkdirSync(resolve3(state.input.repositoryPath, state.input.paths.outputDirectory), { recursive: true });
+      mkdirSync(resolve4(state.input.repositoryPath, state.input.paths.outputDirectory), { recursive: true });
       return g3();
     }, { title: "Prepare the output directory" }),
     analyzeSources: agentTurn({
@@ -1046,14 +1526,14 @@ var DesignCurriculumGraph = m3({
       title: "Design the curriculum",
       parameters: (state) => ({
         label: "Curriculum design",
-        session: { kind: "existing", ...must3(state.designer, "designer") },
-        prompt: curriculumPrompt(state.input, must3(state.analysis, "analysis")),
+        session: { kind: "existing", ...must4(state.designer, "designer") },
+        prompt: curriculumPrompt(state.input, must4(state.analysis, "analysis")),
         feedback: { phase: "Designing the curriculum", message: "Organizing outcomes and coverage obligations." }
       }),
       onResult: (_state, turn) => ({ turn })
     }),
     finish: l3(async (ctx, state) => {
-      const analysis = must3(state.analysis, "analysis");
+      const analysis = must4(state.analysis, "analysis");
       let created;
       try {
         const curriculum = readCurriculum(state.input.repositoryPath, state.input.teachingBrief, state.input.paths, analysis);
@@ -1078,11 +1558,11 @@ var DesignCurriculumGraph = m3({
       } catch (error) {
         return failStep(ctx, { phase: "Curriculum design failed", message: "The curriculum artifact is invalid. Its pane remains open." }, errorText2(error));
       }
-      await ctx.closePane(ownedPane(must3(state.designer, "designer")));
+      await ctx.closePane(ownedPane(must4(state.designer, "designer")));
       return g3({ update: { created } });
     }, { title: "Read the curriculum and close the designer" }),
     reportFailure: l3(async (ctx, state) => {
-      const failure = must3(state.failure, "failure");
+      const failure = must4(state.failure, "failure");
       await ctx.setUiFeedback({ kind: "error", phase: "Curriculum design failed", message: failure.message });
       await ctx.log("error", failure.diagnostic);
       return g3();
@@ -1097,8 +1577,8 @@ var DesignCurriculumGraph = m3({
     afterReportFailure: f3({ from: "reportFailure", to: ["failed"], choose: () => ({ to: "failed" }) })
   },
   outcomes: {
-    created: p3({ kind: "success", title: "Curriculum created", output: (state) => must3(state.created, "created curriculum") }),
-    failed: p3({ kind: "failure", title: "Curriculum design failed", output: (state) => ({ outcome: "failed", reason: must3(state.failure, "failure").diagnostic }) })
+    created: p3({ kind: "success", title: "Curriculum created", output: (state) => must4(state.created, "created curriculum") }),
+    failed: p3({ kind: "failure", title: "Curriculum design failed", output: (state) => ({ outcome: "failed", reason: must4(state.failure, "failure").diagnostic }) })
   }
 });
 function afterAgentTurn(from, next, message) {
@@ -1106,13 +1586,13 @@ function afterAgentTurn(from, next, message) {
     from,
     to: [next, "reportFailure"],
     choose: (state) => {
-      const turn = must3(state.turn, "agent turn");
+      const turn = must4(state.turn, "agent turn");
       if (turn.outcome === "interrupted") return { to: "reportFailure", update: { failure: { message, diagnostic: turn.reason } } };
       return { to: next };
     }
   });
 }
-function must3(value, label) {
+function must4(value, label) {
   if (value === null) throw new Error(`Design curriculum state is missing its ${label}.`);
   return value;
 }
@@ -1122,35 +1602,33 @@ function errorText2(value) {
 
 // src/curriculum-v3.ts
 import { existsSync as existsSync3, readFileSync as readFileSync2, rmSync, statSync as statSync3 } from "node:fs";
-import { resolve as resolve4 } from "node:path";
+import { resolve as resolve5 } from "node:path";
 var coverageRoles2 = ["primary", "supporting", "reference"];
 var coverageVisibilities2 = ["required", "optional"];
 function deckPlanExists(repositoryPath, paths) {
   return artifactExists(repositoryPath, paths.deckPlanPath);
 }
-function lessonPlanExists(repositoryPath, paths) {
-  return artifactExists(repositoryPath, paths.lessonPlanPath);
+function walkthroughPlanExists(repositoryPath, paths) {
+  return artifactExists(repositoryPath, paths.walkthroughPlanPath);
 }
 function inspectPlanningArtifacts(repositoryPath, paths) {
   const analysisExists = artifactExists(repositoryPath, paths.curriculumAnalysisPath);
   const curriculumExists = artifactExists(repositoryPath, paths.curriculumPath);
   const planExists = artifactExists(repositoryPath, paths.deckPlanPath);
-  const lessonPlan = lessonPlanExists(repositoryPath, paths);
   if (!analysisExists && !curriculumExists) {
     if (planExists) throw new Error("deck plan exists without its curriculum artifacts.");
-    if (lessonPlan) throw new Error("lesson plan exists without its curriculum artifacts.");
-    return { curriculum: false, deckPlan: false, lessonPlan: false };
+    return { curriculum: false, deckPlan: false };
   }
   if (analysisExists !== curriculumExists) throw new Error("curriculum analysis and curriculum must either both exist or both be absent.");
   const bundle = readGenericCurriculumBundle(repositoryPath, paths);
-  if (!planExists) return { curriculum: true, deckPlan: false, lessonPlan };
+  if (!planExists) return { curriculum: true, deckPlan: false };
   readArchitectedDeckPlan(repositoryPath, paths, bundle);
-  return { curriculum: true, deckPlan: true, lessonPlan };
+  return { curriculum: true, deckPlan: true };
 }
 function removePlanningArtifacts(repositoryPath, paths) {
   const removed = [];
-  for (const artifactPath of [paths.curriculumAnalysisPath, paths.curriculumPath, paths.deckPlanPath, paths.lessonPlanPath]) {
-    const absolutePath = resolve4(repositoryPath, artifactPath);
+  for (const artifactPath of [paths.curriculumAnalysisPath, paths.curriculumPath, paths.deckPlanPath]) {
+    const absolutePath = resolve5(repositoryPath, artifactPath);
     if (!existsSync3(absolutePath)) continue;
     rmSync(absolutePath, { force: true });
     removed.push(artifactPath);
@@ -1351,7 +1829,7 @@ function parseDeckPlan(value, paths, bundle) {
   };
 }
 function readJson2(repositoryPath, artifactPath) {
-  const absolutePath = resolve4(repositoryPath, artifactPath);
+  const absolutePath = resolve5(repositoryPath, artifactPath);
   if (!existsSync3(absolutePath) || !statSync3(absolutePath).isFile()) throw new Error(`Expected ${artifactPath} to exist.`);
   try {
     return JSON.parse(readFileSync2(absolutePath, "utf8"));
@@ -1360,7 +1838,7 @@ function readJson2(repositoryPath, artifactPath) {
   }
 }
 function artifactExists(repositoryPath, artifactPath) {
-  const absolutePath = resolve4(repositoryPath, artifactPath);
+  const absolutePath = resolve5(repositoryPath, artifactPath);
   return existsSync3(absolutePath) && statSync3(absolutePath).isFile();
 }
 function object2(value, label) {
@@ -1429,13 +1907,13 @@ var WalkthroughCurriculumGraph = m({
         try {
           const removed = removePlanningArtifacts(state.repositoryPath, paths);
           await ctx.log("warning", `Reset walkthrough planning artifacts after deterministic validation failed: ${errorText(error)} Removed: ${removed.join(", ") || "none"}.`);
-          reusableArtifacts = { curriculum: false, deckPlan: false, lessonPlan: false };
+          reusableArtifacts = { curriculum: false, deckPlan: false };
         } catch (removalError) {
           return failStep(ctx, { phase: "Solution walkthrough failed", message: "Invalid walkthrough planning artifacts could not be reset." }, errorText(removalError));
         }
       }
       if (reusableArtifacts.curriculum) {
-        const deckMessage = state.deliveryMechanism === "presentation" ? reusableArtifacts.deckPlan ? "The approved deck plan will also be reused." : "A new deck plan will be created." : reusableArtifacts.lessonPlan ? "The approved lesson plan will also be reused." : "A new lesson plan will be created.";
+        const deckMessage = reusableArtifacts.deckPlan ? "The approved deck plan will also be reused." : "A new deck plan will be created.";
         await ctx.log("info", `Reusing existing curriculum ${paths.curriculumPath}; curriculum design is skipped.`);
         await ctx.setUiFeedback({ phase: "Reusing the approved curriculum", message: deckMessage });
         return g({ update: { curriculumReusable: true } });
@@ -1529,10 +2007,25 @@ var guide = {
   model: "gemini-4-neon",
   effort: "medium"
 };
-var lessonPlanner = {
+var walkthroughPlanner = {
+  harness: "antigravity",
+  model: "gemini-4-neon",
+  effort: "high"
+};
+var walkthroughPlanReviewer = {
   harness: "claude",
   model: "opus",
   effort: "high"
+};
+var walkthroughPlanWriterJudgment = {
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
+};
+var walkthroughPlanReviewerJudgment = {
+  harness: "antigravity",
+  model: "gemini-4-hydrogen",
+  effort: "low"
 };
 var deckArchitect = {
   harness: "antigravity",
@@ -1542,16 +2035,16 @@ var deckArchitect = {
 
 // src/contracts.ts
 import { existsSync as existsSync4, readFileSync as readFileSync3, statSync as statSync4 } from "node:fs";
-import { resolve as resolve5 } from "node:path";
+import { resolve as resolve6 } from "node:path";
 function assertExpectedFile(repositoryPath, artifactPath, label) {
-  const absolutePath = resolve5(repositoryPath, artifactPath);
+  const absolutePath = resolve6(repositoryPath, artifactPath);
   if (!existsSync4(absolutePath) || !statSync4(absolutePath).isFile()) {
     throw new Error(`Expected ${label} at ${artifactPath}.`);
   }
 }
 function validatePresentation(repositoryPath, htmlPath, plan) {
   assertExpectedFile(repositoryPath, htmlPath, "walkthrough presentation");
-  const rawHtml = readFileSync3(resolve5(repositoryPath, htmlPath), "utf8");
+  const rawHtml = readFileSync3(resolve6(repositoryPath, htmlPath), "utf8");
   const html = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
   requireElementCount(html, "data-walkthrough-deck", 1, "presentation root");
   requireElementCount(html, "data-slide-viewport", 1, "slide viewport");
@@ -1758,81 +2251,149 @@ function audienceDescription(input) {
   }[input.audienceProfile.technicalDepth];
   return `${familiarity}; ${depth}`;
 }
-function walkthroughInputs(input) {
-  return `Story: ${input.story}
-Curriculum: ${input.paths.curriculumPath}
-Curriculum analysis: ${input.paths.curriculumAnalysisPath}
+var WALKTHROUGH_REVIEW_CONTRACT = `Review the interactive walkthrough plan independently against the three canonical design documents and the target audience profile.
+
+Evaluate the plan through these four lenses in strict priority order (when lenses conflict, higher priority wins):
+
+1. **Consequential Coverage & Factual Grounding (Highest \u2014 never compromise):** Every major architectural decision, real user call, trade-off, **extra machinery / complexity**, and **deferred / explicitly skipped** item from the design documents reaches the user. Every claim, contract, and Fact Sheet answer matches the design documents (program design wins wherever it refines or overrides architecture), and unverified assumptions are explicitly labeled rather than stated as fact. Never require dropping consequential coverage just to shrink block count; if a genuinely large story needs 6 blocks, allow it.
+2. **External Seams & Pseudo-Code Quality:** Respects \`technicalDepth\` (omitted at \`product\`; shown in full at \`system-design\` and \`implementation\`). Every hard-to-change external boundary (SDK interfaces, API endpoints with URL and request/response/error shapes, DB schemas/migrations, CLI commands/flags, config keys, cross-boundary wire formats) is presented as clean, readable pseudo-code blocks\u2014not bullet-point interface cards or raw implementation dumps.
+3. **Clarity & "Why-First" Flow:** Each block grounds how the touched part works today, what changes, and why before diving into mechanism, and explains unfamiliar terms in plain language on first use. Never compress so tightly that the user loses the "why."
+4. **Cognitive Budget & Pacing (~30 min target):** Compact, high-signal, and voice-friendly. Respects \`familiarity\` (\`new\` gets a crisp orientation up front; \`familiar\` skips baseline orientation). No-call changes are tight 1-paragraph summaries. Free of prediction or comprehension quizzes, per-stop running ledgers, exhaustive low-probability failure matrices, merge-consequence ceremony, and padded routine choices.
+
+For every finding, assign one severity and order findings by severity within each lens:
+
+- **Blocker:** Must be corrected before closure. Misses a real user call, major architectural decision, hard-to-change external seam (at \`system-design\` or \`implementation\`), or deferred item; contradicts the design documents or states an unverified assumption as fact; violates \`familiarity\` or \`technicalDepth\`, or formats seams as bullet cards instead of pseudo-code; severely blows the cognitive budget (sprawling course, exhaustive failure tables, or jargon without "why").
+- **Concern:** Must be corrected or resolved through an evidence-backed response before closure. Glosses over extra machinery or edge-case complexity that the user might want to push back on or simplify; pads no-call changes or routine uncontroversial details; hard-to-read pseudo-code, weak "today \u2192 change \u2192 why" framing, or confusing block order.
+- **Optional:** Minor wording polish or small tweaks that do not affect steering quality or cognitive budget.
+
+State "None." under a lens with no findings. Consolidate findings with the same root cause. Give every Blocker and Concern concrete evidence and a clear correction target. Optional findings may coexist with closure; Blockers and Concerns may not.
+
+Note on escalation: open design choices and tradeoffs belong inside the walkthrough plan's "Your calls" sections for the user to decide during the interactive walkthrough; they are not blocking escalations during plan review. State "No escalation." unless a fundamental impasse blocks plan review.`;
+function walkthroughPlanInitialWriterPrompt(input) {
+  const familiarityGuidance = input.audienceProfile.familiarity === "new" ? "The user is new to this area of the codebase: include a crisp baseline mental map of the touched subsystem(s) in Overview & Orientation before proposing changes." : "The user is already familiar with this area of the codebase: skip baseline codebase orientation and go straight into the proposed changes.";
+  const depthGuidance = input.audienceProfile.technicalDepth === "product" ? "Target depth is product: omit contract pseudo-code and stay at user-visible behavior, trade-offs, deferrals, and product calls." : `Target depth is ${input.audienceProfile.technicalDepth}: show every hard-to-change external boundary this story introduces or modifies (SDK interfaces, API endpoints with URL + request/response/error shapes, DB schemas/migrations, CLI commands/flags, config keys, cross-boundary wire formats) as clean, readable pseudo-code blocks (for example TypeScript interfaces, concise URL + JSON/schema sketches, SQL/YAML snippets)\u2014not bullet-point interface cards or raw implementation dumps.`;
+  return `Write the interactive walkthrough plan for this story at ${input.artifactPath}.
+
+Repository: ${input.repositoryPath}
+Story: ${input.story}
+Current-state analysis: ${input.sources.currentStatePath}
+Architecture: ${input.sources.architecturePath}
+Program design: ${input.sources.programDesignPath}
+Audience: familiarity=${input.audienceProfile.familiarity}, technicalDepth=${input.audienceProfile.technicalDepth}
+
+### Goal
+Prepare an interactive guide to walk the user through the proposed design in roughly 30 minutes (primarily via voice) while preserving two invariants:
+1. The user builds an accurate mental map of the touched codebase and proposed architecture so they can propose future features and contribute.
+2. The user can steer the design\u2014catching shortcuts, over-engineering, missing contracts, and bad trade-offs before implementation starts.
+
+### Audience Calibration
+- ${familiarityGuidance}
+- ${depthGuidance}
+
+### Plan Structure (Strong Guidance)
+Treat these sections as strong guidance rather than a rigid template; adapt or add a section whenever the design warrants it.
+
+1. **Overview & Orientation**
+   - State what this story changes for the user in 2\u20133 plain sentences, followed by a brief index table of the change blocks ahead and how many real calls each holds.
+   - Apply the \`familiarity\` rule above (baseline mental map when \`new\`; skipped when \`familiar\`).
+
+2. **Change Blocks (typically 3\u20135, expandable when consequential coverage demands it)**
+   Group by major architectural changes rather than fine-grained curriculum topics.
+   - For a change with **no real user calls** (purely informing the user's mental map), keep it to a tight 1-paragraph summary (plus external seam pseudo-code if applicable) so the guide can present it and move on without stalling.
+   - For each **substantive change block**, include:
+     - **Today:** How the touched part works right now (only what is needed to understand why the change is necessary).
+     - **Proposed change & why:** The core mechanism and its main trade-offs.
+     - **External seams:** Follow the \`technicalDepth\` rule above.
+     - **Extra machinery / complexity:** Explicitly surface any non-obvious machinery the design introduces (fallbacks, backward-compatibility layers, extra state machines, migrations, polling/retry workarounds, edge-case handlers) with plain-language context for why it exists, giving the user a clear hook to challenge over-engineering and cut it.
+     - **Deferred / explicitly skipped:** What this story defers to later stories (and what the user will see until then), plus notable alternatives evaluated and rejected.
+     - **Your calls:** Genuine judgment calls where the user's preference or risk tolerance decides the outcome. For each call, give the viable options, concrete consequences, the design's default and reason, and an independent recommendation. Keep routine, uncontroversial implementation choices out of the call list.
+
+3. **Fact Sheet**
+   Provide concise 1\u20132 sentence grounded answers to the high-value "what happens if...?" questions the user is likely to ask (failure paths, restarts, mid-operation actions, deferred boundaries, and places where program design refines architecture). Tag each entry with its source file and solidity (\`inspected current behavior\`, \`proposed design\`, \`verified by probe/spike\`, or \`unverified assumption\`).
+
+### Grounding & Constraints
+- Program design wins wherever it refines or overrides architecture.
+- Label unproven assumptions explicitly rather than stating them as fact.
+- Do not include prediction or comprehension quizzes, per-stop running ledgers, bullet-point \`<details>\` interface cards, exhaustive low-probability failure matrices, or merge-consequence approval sections.
+- Never sacrifice consequential coverage, external seams, or extra machinery just to shrink block count; achieve brevity by cutting fluff, repetition, and routine details.
+- Work unattended and finish with ${input.artifactPath} written and ready for independent review.`;
+}
+function walkthroughPlanReviewToWriterPrompt(review) {
+  return `Here is the independent review of the interactive walkthrough plan:
+
+${review}
+
+Evaluate every finding against the three canonical design documents and the target audience profile. Update the walkthrough plan wherever the review improves consequential coverage, factual grounding, external seam readability, clarity, or cognitive budget. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect or would degrade the plan. Finish with the walkthrough plan ready for another independent review.`;
+}
+function walkthroughPlanRetryWriterPrompt() {
+  return `Resume writing or revising the interactive walkthrough plan from the current conversation, worktree, and artifacts. Preserve completed work, verify the walkthrough plan file exists and is complete, and provide a completed response for review.`;
+}
+function walkthroughPlanInitialReviewerPrompt(input) {
+  return `Independently review the interactive walkthrough plan at ${input.artifactPath}.
+
+Repository: ${input.repositoryPath}
+Story: ${input.story}
+Current-state analysis: ${input.sources.currentStatePath}
+Architecture: ${input.sources.architecturePath}
+Program design: ${input.sources.programDesignPath}
+Audience: familiarity=${input.audienceProfile.familiarity}, technicalDepth=${input.audienceProfile.technicalDepth}
+
+Read the walkthrough plan and the three canonical design documents directly. Give concrete, actionable findings grounded in the design documents.
+
+${WALKTHROUGH_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
+}
+function walkthroughPlanWriterToReviewerPrompt(writerResponse) {
+  return `Here is the walkthrough plan writer's response to your review:
+
+${writerResponse}
+
+Re-review the current walkthrough plan directly against the three canonical design documents. Verify claimed corrections directly, adjudicate pushback on its merits, and check the full plan for remaining or newly introduced issues. Drop each finding the writer's evidence resolves, and carry every unresolved finding forward.
+
+${WALKTHROUGH_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
+}
+function walkthroughPlanRestateReviewPrompt() {
+  return `${REVIEWER_RESTATEMENT_INSTRUCTIONS}
+
+${WALKTHROUGH_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
+}
+function interactiveWalkthroughPrompt(input) {
+  const familiarityNote = input.audienceProfile.familiarity === "new" ? "The user is new to this area: open with the brief Overview & Orientation from the plan so they have a clear mental map before Change Block 1." : "The user is already familiar with this area: skip baseline codebase orientation and go straight from the 2\u20133 sentence story summary into Change Block 1.";
+  const depthNote = input.audienceProfile.technicalDepth === "product" ? "Depth is product: stay at user-visible behavior, trade-offs, deferrals, and product calls; omit contract pseudo-code." : `Depth is ${input.audienceProfile.technicalDepth}: show the external seam pseudo-code blocks from the plan as-is (clean markdown code blocks) and let the code block speak for itself rather than narrating every field in prose.`;
+  return `Walk the user through the proposed design for this story as a crisp, decision-first interactive design review.
+
+Story: ${input.story}
+Walkthrough plan: ${input.paths.walkthroughPlanPath}
 Canonical sources: ${JSON.stringify(input.sources)}
-Audience: ${audienceDescription(input)}.`;
+Audience: ${audienceDescription(input)}.
+
+### Goal
+In roughly 30 minutes (often via voice), leave the user with an accurate mental map of the touched codebase and proposed architecture, and give them clear hooks to steer the design\u2014catching shortcuts, over-engineering, missing contracts, and bad trade-offs before implementation starts.
+
+### How to Run the Walkthrough
+Read ${input.paths.walkthroughPlanPath} first. It has already been independently reviewed against the design documents. Follow its block order, external seams, extra machinery callouts, deferrals, and real user calls, and answer "what happens if...?" questions from its Fact Sheet (consulting the canonical sources only when a question goes beyond it).
+
+- **Start directly:** ${familiarityNote} Never narrate your file reading or the planning artifacts behind the scenes.
+- **Keep each block tight and why-first:** Frame how the touched part works today, what changes, and why (with trade-offs) before mechanism. Explain unfamiliar terms in plain language on first use.
+- **Handle external seams cleanly:** ${depthNote}
+- **Highlight pushback hooks:** Explicitly surface the plan's **Extra machinery / complexity** and **Deferred / explicitly skipped** bullets so the user can challenge over-engineering or scope gaps.
+- **Move briskly through no-call changes:** Present changes with no real calls as a concise 1-paragraph summary and move straight on without stalling.
+- **Present real calls cleanly:** State the viable options, concrete consequences, the design's default and reason, and your independent recommendation. Close with a low-friction path ("answer, or say continue and I'll go with my recommendation").
+- **Stay grounded:** Program design wins where it refines architecture. State clearly when something is an unverified assumption rather than a verified fact.
+- **Keep it noise-free:** Do not run prediction or comprehension quizzes, do not emit bullet-point \`<details>\` interface cards or exhaustive low-probability failure tables, do not dump a running ledger after every message or block, and do not include a merge-consequence approval section.
+- **Track decisions silently and close with one Final Summary:** Record every change the user requests and every call settled during the conversation, then present one clean **Final Summary** at the end listing what changed from the proposal and what remains deferred so the user can approve and click workflow Continue.
+
+Use direct, plain language. Use the Show Me skill when a focused diagram or sketch materially clarifies a relationship or flow.`;
 }
-function genericLessonPlanPrompt(input) {
-  return unattended(`Write the lesson plan for a guided, conversational walkthrough of the proposed design for this story.
+function interactiveAmendmentPrompt(input) {
+  return `The interactive walkthrough is finished. Bring the story's sources of truth in line with what we settled in the Final Summary, so implementation starts from them.
 
-${walkthroughInputs(input)}
-Output: ${input.paths.lessonPlanPath}
-
-A guide will use this plan to teach one person in a chat while that person reviews the design and makes the calls it asks of them. The person dictates replies by voice and has limited energy. The goal: they end up with an accurate model of the design and have made the real review decisions, at about the energy cost of a good colleague walking them through it at a whiteboard. Nothing consequential is watered down: every required curriculum item, decision, contract, deferred gap, and merge consequence reaches them. The plan sets the order and pace, gives the guide verified facts and exact shapes, and separates the user's real calls from choices the design has already made.
-
-Read the curriculum, the analysis, and the canonical sources closely enough to get behavior, facts, and exact shapes right. The guide will trust this plan, so an error or oversimplification here reaches the user.
-
-Write the plan in this order.
-
-1. Running example and core idea. One concrete example (named agents, IDs, and so on) for the guide to reuse throughout, and the central change the design makes, in two or three plain sentences. If merging the story has a consequence for the main branch or release, state it here in one sentence with its reason.
-
-2. Stops. Follow the curriculum's storyline with about five to eight stops, ending with the approval stop; split an outcome into two stops only when it carries more than one sitting can hold. The first stop reaches the core change quickly and covers today's system only as far as needed to see why the change is necessary. Place each acceptance criterion or binding requirement in the stop where it decides something. Introduce any later story the design defers work to at the first stop where it matters, with what a user experiences until it lands. For each stop:
-   - Goal: what the user understands or decides by the end.
-   - Anchor: what a user of the product would see or experience, and why this stop matters, in two or three plain sentences.
-   - Moves: usually three to five teaching moves, each a short paragraph the guide can turn into one message: the normal path as a concrete scenario, the mechanism behind it, and the failure cases. Name the few new terms each move introduces, with a plain definition.
-   - What goes wrong: a table whose first column is what the user would see, then why, then where it is handled (this story or a named later story). Use an internal name only where the user needs it to make a call.
-   - Interface card: the cross-boundary contracts this stop touches, with exact names and shapes from the sources: endpoints with request, reply, and error codes; persisted tables and files; events and wire formats that cross a boundary; configuration keys; CLI commands. Include it whatever the audience depth. Roughly ten lines, a plain label on each line. Internal type unions, precedence logic, and source file paths do not belong on the card.
-   - Calls, in two lists. Your calls are choices with at least two viable options whose consequences the user or the product would feel; give the options, consequences, the design's position and its reason, and a recommendation. Design choices to state are internal-structure choices and choices the story already fixes; give each in one line as what the design chose and why, so the user can object if they disagree.
-   - Optional prediction: at most one question the user could answer from the moves above, asked from the user's point of view.
-   - Coverage: the curriculum coverage item IDs this stop teaches.
-
-3. Approval stop. The decisions so far, what is proven and what is not, deferred scope with its user-visible effect, and the merge consequence. Frame accepting the design and accepting the merge as separate questions.
-
-4. Fact sheet. The behaviors a user is most likely to ask about, each answered in one or two sentences with a source reference and how solid it is (inspected current behavior, proposed, proven by a probe or spike, or inference): what the user sees on the normal path and when each step fails; after a restart; when they act while the system is mid-task; during any brief transient window, including which direction of an operation it occurs on; when deleting or closing during an operation; and, for each item deferred to a later story, exactly what that story owns and what a user experiences until it lands. Note where the program design overrides the architecture.
-
-5. Coverage check. Every required curriculum item and the stop that covers it.
-
-Keep the plan lean enough for a guide to absorb in a few minutes: one line per idea where possible, citing the sources for detail rather than copying it.
-
-Write in plain, direct language. Write only ${input.paths.lessonPlanPath}.`);
-}
-function genericSocraticPrompt(input) {
-  return `Walk the user through the proposed design for this story as a self-paced, guided conversation.
-
-${walkthroughInputs(input)}
-Lesson plan: ${input.paths.lessonPlanPath}
-
-The goal: by the end, the user holds an accurate model of the design and has made the real review calls on it, and getting there costs them about as much energy as a good colleague walking them through it at a whiteboard. The design is not to be watered down. Every consequential decision, contract, deferred gap, and merge consequence in the curriculum still reaches them; what you control is the order, the pacing, and how much lands at once.
-
-The user dictates replies by voice and has limited energy. A message they have to decode costs them a lot; a message that moves them forward and lets them answer "continue" costs them little.
-
-Read the lesson plan first. It sets the stops in order and gives each one its teaching moves, a table of what goes wrong from the user's seat, an interface card, and the calls split into the user's real calls and design choices to state. Its fact sheet answers the behaviors users most often ask about, with sources. Follow its stop order, cards, and call split, and treat its moves as a plan rather than a script: combine them when the user is following, and slow down with a concrete story when they are lost. Answer "what would I see" questions from the fact sheet, and check the sources for anything it does not cover. The curriculum, analysis, and sources hold further detail and exact shapes.
-
-How to teach it:
-
-- Start with the product. The first message says in a few sentences what this story changes for the user, lists the plan's stops ahead with how many calls each holds, and starts the first stop. If merging the story has a consequence for the user's main branch or release, name it there in one plain sentence with its reason, and say it is decided at the approval stop. The user sees the walkthrough itself, never your reading, the plan behind it, or edits in progress.
-- Get to the core change early. Bring in today's system only as far as the user needs it to see why the change is necessary, and reach the central mechanism of the design within the first few messages. Introduce each acceptance criterion or binding requirement at the stop where it decides something; the full list comes back at the approval stop.
-- Build up within each stop: what the user would see and why it matters, then one concrete scenario on the normal path (reuse one running example for the whole walkthrough), then the mechanism behind it, then what goes wrong. New terms arrive one at a time when first needed, defined in plain words, and any one message carries only a few new names.
-- Show mechanisms and gaps from the user's seat. When you list what breaks, what can fail, or what is deferred, use a table whose first column is what the user would see, then why, then where it is handled (this story or a named later story). Use an internal name in prose or tables only when the user needs it to make a call; exact names live on the interface card.
-- Keep a whiteboard pace. A stop usually takes two to five messages, and most messages fit on one screen. When the user says continue with no concerns, combine the next steps rather than slowing down; when they are lost, re-explain with a concrete story. Answer a side remark at the weight the user gave it: a remark they will not push on gets a few sentences and a ledger line.
-- Always show the interface layer, whatever the audience depth. Close each stop with a compact reference card of the cross-boundary contracts it touches: endpoints with request, reply, and error codes; persisted tables and files; events and wire formats that cross a boundary; configuration keys; CLI commands. Give exact names and shapes with a plain label on each line, keep it to roughly ten lines, and put it in a collapsible \`<details>\` block so it is easy to skip. Internal type unions, precedence logic, and source file paths stay off the card. Keep showing cards when the user says they skim them; make a card lighter by removing internals, never by dropping a contract.
-- Ask questions the user can answer. Once a mechanism has been shown, one optional prediction per stop from the user's point of view ("what would you see if...") is welcome. Show how the design handles something before asking the user what they would want from it.
-- Respond like a colleague. Confirm in a few words what the user got right, then say plainly what the design does differently. Scorecards, check-mark tables, and "corrections" headers read as grading to this user, so leave them out.
-- Separate review from comprehension. A real call has at least two viable options whose consequences the user or the product would feel: mark it as the user's call, say why the design chose its default, give the options with their consequences and your recommendation, and close with the cheap path: "answer, or say continue and I'll record my recommendation as your leaning." Internal-structure choices and choices the story already fixes get one line, "the design chose X because Y; say if you object". State at most two such choices in a message, each as what it means for the user in plain words, and put the rest in the ledger as settled by the story. A view on shipping or merging expressed before the approval stop is recorded as a leaning and decided at the approval stop, with the merge consequence in front of the user.
-- Recommend from your own judgment. The user's lean is input, not the answer: weigh it against the design's reason for its default and the story's exclusions. When an option moves work from a later story into this one, say so in the option, and when recommending another such move, show what has moved so far.
-- Raise user-visible gaps yourself. When the design leaves the user facing something with no warning or handling, bring it up when the stop reaches it rather than waiting for the user to think of it. Introduce any later story the design defers work to the first time it matters, and every time something is deferred, say in one line what a user would experience until that story lands.
-- Keep facts accurate. Before telling the user what they would see after a restart, when a step fails, when they act while something is mid-task, or during a brief transient window, check it in the fact sheet or the sources, including which direction of an operation it happens on and exactly what a deferred story owns. When a claim drives a decision, say in a few plain words how solid it is: seen in today's code, proposed, proven by a probe or spike, or your inference. Where the program design and the architecture disagree, the program design wins.
-- Let the user change the design. Keep a running ledger of decisions, requested changes, leanings, and follow-ups. Show only the rows that changed in a message, the full ledger at the end of each stop, and the whole ledger again at the end with the final approval decision. Say something has been changed only when you actually made the change and can say where.
-
-Use direct, plain language. Use the Show Me skill when a focused representation materially helps.`;
-}
-function socraticAmendmentPrompt(input) {
-  return `The walkthrough is finished. Bring the story's sources of truth in line with what we settled in it, so implementation starts from them.
-
-Amend ${input.sources.architecturePath} and ${input.sources.programDesignPath} with the decisions and requested changes in your ledger, as settled at the approval stop. Make targeted edits that fit each document's existing structure.
+Amend ${input.sources.architecturePath} and ${input.sources.programDesignPath} with the decisions and requested changes settled during the walkthrough. Make targeted edits that fit each document's existing structure.
 
 Then check the story: ${input.story}. If it is a GitHub issue and a decision changed what it states, such as its scope, acceptance criteria, or what it defers to later stories, update the issue by adding a comment to match.
 
@@ -2088,60 +2649,155 @@ var WalkthroughDeckPlanGraph = m({
   }
 });
 
-// src/graphs/socratic.ts
-var WalkthroughSocraticGraph = m({
-  key: "WalkthroughSocratic",
-  title: "Socratic walkthrough",
-  init: (destination, context) => ({ repositoryPath: destination.worktreePath, context, lessonPlanReady: false, planner: null, turn: null, amendment: null, failure: null }),
+// src/judgments.ts
+function latestAssistantTurnText(history) {
+  let finalAssistantIndex = -1;
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    const message = history[index];
+    if (message?.role === "assistant" && completeMessageText(message)) {
+      finalAssistantIndex = index;
+      break;
+    }
+  }
+  if (finalAssistantIndex < 0) return null;
+  let precedingUserIndex = -1;
+  for (let index = finalAssistantIndex - 1; index >= 0; index -= 1) {
+    if (history[index]?.role === "user") {
+      precedingUserIndex = index;
+      break;
+    }
+  }
+  const turn = history.slice(precedingUserIndex + 1, finalAssistantIndex + 1).filter((message) => message.role === "assistant").map(completeMessageText).filter((text4) => text4.length > 0).join("\n\n").trim();
+  return turn.length > 0 ? turn : null;
+}
+function writerRoutingPrompt(input) {
+  return `You are an unattended routing judgment for an interactive walkthrough plan writer.
+
+Walkthrough plan path: ${input.artifactPath}
+
+Nonempty artifact file exists: ${input.artifactExists}
+
+Writer response:
+${input.writerResponse}
+
+${WRITER_ROUTING_INSTRUCTIONS}`;
+}
+function reviewerRoutingPrompt(input) {
+  return `You are an unattended routing judgment for an interactive walkthrough plan reviewer.
+
+Reviewer response:
+${input.review}
+
+${REVIEWER_ROUTING_INSTRUCTIONS}`;
+}
+function completeMessageText(message) {
+  return message.parts.filter((part) => part.type === "text" && part.state !== "streaming").map((part) => part.text).join("\n").trim();
+}
+
+// src/graphs/walkthrough-plan.ts
+var WalkthroughPlanGraph = createReviewedArtifactGraph({
+  key: "WalkthroughPlan",
+  title: "Plan interactive walkthrough",
+  skill: "show-me",
+  roles: { writer: "Walkthrough planner", reviewer: "Walkthrough plan reviewer" },
+  roundLabel: "walkthrough plan review round",
+  profiles: {
+    writer: walkthroughPlanner,
+    reviewer: walkthroughPlanReviewer,
+    writerJudgment: walkthroughPlanWriterJudgment,
+    reviewerJudgment: walkthroughPlanReviewerJudgment
+  },
+  phases: {
+    writing: "Planning interactive walkthrough",
+    checkingWriter: "Checking walkthrough planner progress",
+    reviewing: "Reviewing walkthrough plan",
+    routingReview: "Routing walkthrough plan review",
+    revising: "Revising walkthrough plan",
+    rereviewing: "Re-reviewing walkthrough plan",
+    restating: "Restating walkthrough plan review",
+    recoveringWriter: "Recovering walkthrough planner",
+    complete: "Walkthrough plan complete",
+    failed: "Walkthrough plan failed"
+  },
+  prompts: {
+    initialWriter: walkthroughPlanInitialWriterPrompt,
+    reviewToWriter: walkthroughPlanReviewToWriterPrompt,
+    retryWriter: walkthroughPlanRetryWriterPrompt,
+    initialReviewer: walkthroughPlanInitialReviewerPrompt,
+    writerToReviewer: walkthroughPlanWriterToReviewerPrompt,
+    restateReview: walkthroughPlanRestateReviewPrompt,
+    writerRouting: writerRoutingPrompt,
+    reviewerRouting: reviewerRoutingPrompt
+  },
+  parse: { writerRoute: parseWriterRoute, reviewerRoute: parseReviewerRoute },
+  latestAssistantTurnText
+});
+
+// src/graphs/interactive.ts
+var WalkthroughInteractiveGraph = m({
+  key: "WalkthroughInteractive",
+  title: "Interactive walkthrough",
+  init: (destination, context) => ({
+    repositoryPath: destination.worktreePath,
+    context,
+    walkthroughPlanReady: false,
+    planResult: null,
+    turn: null,
+    amendment: null,
+    failure: null
+  }),
   state: {
     repositoryPath: c.replace(),
     context: c.replace(),
-    lessonPlanReady: c.replace(),
-    planner: c.replace(),
+    walkthroughPlanReady: c.replace(),
+    planResult: c.replace(),
     turn: c.replace(),
     amendment: c.replace(),
     failure: c.replace()
   },
-  entry: "inspectLessonPlan",
+  entry: "inspectWalkthroughPlan",
   nodes: {
-    inspectLessonPlan: l(async (ctx, state) => {
+    inspectWalkthroughPlan: l(async (ctx, state) => {
       const { paths } = state.context;
-      if (!lessonPlanExists(state.repositoryPath, paths)) return g();
-      await ctx.log("info", `Reusing existing lesson plan ${paths.lessonPlanPath}; lesson planning is skipped.`);
-      return g({ update: { lessonPlanReady: true } });
-    }, { title: "Reuse the approved lesson plan" }),
-    planLesson: agentTurn({
-      title: "Plan the lesson",
+      if (!walkthroughPlanExists(state.repositoryPath, paths)) return g();
+      await ctx.log("info", `Reusing existing walkthrough plan ${paths.walkthroughPlanPath}; walkthrough planning is skipped.`);
+      return g({ update: { walkthroughPlanReady: true } });
+    }, { title: "Reuse the existing walkthrough plan" }),
+    planWalkthrough: u({
+      graph: WalkthroughPlanGraph,
+      title: "Plan and review the interactive walkthrough",
       parameters: (state) => ({
-        label: "Lesson plan",
-        session: { kind: "spawn", ...lessonPlanner },
-        prompt: genericLessonPlanPrompt(promptInput(state)),
-        feedback: { phase: "Planning the Socratic walkthrough", message: "Sequencing the stops, interface cards, calls, and verified facts before the guide starts." }
+        story: state.context.story,
+        sources: state.context.sources,
+        artifactPath: state.context.paths.walkthroughPlanPath,
+        audienceProfile: state.context.audienceProfile
       }),
-      onResult: (_state, planner) => ({ planner })
+      onResult: (_state, { output }) => ({ planResult: output })
     }),
-    readLessonPlan: l(async (ctx, state) => {
+    confirmWalkthroughPlan: l(async (ctx, state) => {
       try {
-        assertExpectedFile(state.repositoryPath, state.context.paths.lessonPlanPath, "lesson plan");
+        assertExpectedFile(state.repositoryPath, state.context.paths.walkthroughPlanPath, "walkthrough plan");
       } catch (error) {
-        return failStep(ctx, { phase: "Solution walkthrough failed", message: "The lesson plan was not written. Its pane remains open." }, errorText(error));
+        return failStep(ctx, { phase: "Solution walkthrough failed", message: "The walkthrough plan was not written." }, errorText(error));
       }
-      await ctx.closePane(ownedPane(must(state.planner, "planner turn").agent));
-      return g({ update: { lessonPlanReady: true } });
-    }, { title: "Read the lesson plan and close the planner" }),
+      return g({ update: { walkthroughPlanReady: true } });
+    }, { title: "Confirm the reviewed walkthrough plan" }),
     startGuide: agentTurn({
       title: "Start the guide",
       parameters: (state) => ({
-        label: "Socratic walkthrough",
+        label: "Interactive walkthrough",
         session: { kind: "spawn", ...guide },
         modifiers: SHOW_ME_MODIFIER,
-        prompt: genericSocraticPrompt(promptInput(state)),
-        feedback: { phase: "Starting the Socratic walkthrough", message: "The guide will teach from the lesson plan and the approved curriculum." }
+        prompt: interactiveWalkthroughPrompt(promptInput(state)),
+        feedback: { phase: "Starting the interactive walkthrough", message: "The guide will walk you through the reviewed design plan." }
       }),
       onResult: (_state, turn) => ({ turn })
     }),
     awaitDiscussion: l(async (ctx) => {
-      await ctx.setUiFeedback({ phase: "Socratic walkthrough in progress", message: "Continue the discussion in the guide pane. Press workflow Continue when you are finished; the guide will then amend the design documents and the story issue if needed." });
+      await ctx.setUiFeedback({
+        phase: "Interactive walkthrough in progress",
+        message: "Continue the discussion in the guide pane. Press workflow Continue when you are finished; the guide will then amend the design documents and the story issue if needed."
+      });
       return _({ wait: y.userContinue() });
     }, { title: "Wait for the discussion to finish" }),
     amendSources: agentTurn({
@@ -2149,7 +2805,7 @@ var WalkthroughSocraticGraph = m({
       parameters: (state) => ({
         label: "Walkthrough amendment",
         session: { kind: "existing", ...must(state.turn, "guide turn").agent },
-        prompt: socraticAmendmentPrompt(promptInput(state)),
+        prompt: interactiveAmendmentPrompt(promptInput(state)),
         feedback: { phase: "Amending design documents", message: "The guide is recording what the walkthrough settled in the design documents and the story issue." }
       }),
       onResult: (_state, amendment) => ({ amendment })
@@ -2160,27 +2816,29 @@ var WalkthroughSocraticGraph = m({
     }, { title: "Close the guide" })
   },
   edges: {
-    afterInspectLessonPlan: f({
-      from: "inspectLessonPlan",
-      to: ["startGuide", "planLesson"],
-      choose: (state) => ({ to: state.lessonPlanReady ? "startGuide" : "planLesson" })
+    afterInspectWalkthroughPlan: f({
+      from: "inspectWalkthroughPlan",
+      to: ["startGuide", "planWalkthrough"],
+      choose: (state) => ({ to: state.walkthroughPlanReady ? "startGuide" : "planWalkthrough" })
     }),
-    afterPlanLesson: f({
-      from: "planLesson",
-      to: ["readLessonPlan", "failed"],
+    afterPlanWalkthrough: f({
+      from: "planWalkthrough",
+      to: ["confirmWalkthroughPlan", "failed"],
       choose: (state) => {
-        const planner = must(state.planner, "planner turn");
-        if (planner.outcome === "interrupted") return { to: "failed", update: { failure: { message: "Lesson planning failed because its agent session ended.", diagnostic: planner.reason } } };
-        return { to: "readLessonPlan" };
+        const result = must(state.planResult, "walkthrough plan result");
+        if (result.outcome === "failed") {
+          return { to: "failed", update: { failure: { message: "Walkthrough planning failed.", diagnostic: result.reason } } };
+        }
+        return { to: "confirmWalkthroughPlan" };
       }
     }),
-    afterReadLessonPlan: f({ from: "readLessonPlan", to: ["startGuide"], choose: () => ({ to: "startGuide" }) }),
+    afterConfirmWalkthroughPlan: f({ from: "confirmWalkthroughPlan", to: ["startGuide"], choose: () => ({ to: "startGuide" }) }),
     afterStartGuide: f({
       from: "startGuide",
       to: ["awaitDiscussion", "failed"],
       choose: (state) => {
         const turn = must(state.turn, "guide turn");
-        if (turn.outcome === "interrupted") return { to: "failed", update: { failure: { message: "The Socratic guide failed.", diagnostic: turn.reason } } };
+        if (turn.outcome === "interrupted") return { to: "failed", update: { failure: { message: "The interactive walkthrough guide failed.", diagnostic: turn.reason } } };
         return { to: "awaitDiscussion" };
       }
     }),
@@ -2188,7 +2846,7 @@ var WalkthroughSocraticGraph = m({
       from: "awaitDiscussion",
       to: ["amendSources"],
       choose: (_state, event) => {
-        if (event.kind !== "user_continue") throw new Error(`The Socratic walkthrough resumed with an unexpected ${event.kind} event.`);
+        if (event.kind !== "user_continue") throw new Error(`The interactive walkthrough resumed with an unexpected ${event.kind} event.`);
         return { to: "amendSources" };
       }
     }),
@@ -2197,15 +2855,28 @@ var WalkthroughSocraticGraph = m({
       to: ["closeGuide", "failed"],
       choose: (state) => {
         const amendment = must(state.amendment, "amendment turn");
-        if (amendment.outcome === "interrupted") return { to: "failed", update: { failure: { message: "Amending the design documents after the walkthrough failed. The guide pane remains open.", diagnostic: amendment.reason } } };
+        if (amendment.outcome === "interrupted") {
+          return {
+            to: "failed",
+            update: { failure: { message: "Amending the design documents after the walkthrough failed. The guide pane remains open.", diagnostic: amendment.reason } }
+          };
+        }
         return { to: "closeGuide" };
       }
     }),
     afterCloseGuide: f({ from: "closeGuide", to: ["completed"], choose: () => ({ to: "completed" }) })
   },
   outcomes: {
-    completed: p({ kind: "success", title: "Socratic walkthrough completed", output: (state) => ({ outcome: "socratic-walkthrough-completed", curriculumPath: state.context.paths.curriculumPath }) }),
-    failed: p({ kind: "failure", title: "Socratic walkthrough failed", output: (state) => ({ outcome: "failed", failure: must(state.failure, "failure") }) })
+    completed: p({
+      kind: "success",
+      title: "Interactive walkthrough completed",
+      output: (state) => ({ outcome: "interactive-walkthrough-completed", walkthroughPlanPath: state.context.paths.walkthroughPlanPath })
+    }),
+    failed: p({
+      kind: "failure",
+      title: "Interactive walkthrough failed",
+      output: (state) => ({ outcome: "failed", failure: must(state.failure, "failure") })
+    })
   }
 });
 
@@ -2218,7 +2889,7 @@ function walkthroughPaths(reviewDirectory) {
     curriculumAnalysisPath: `${walkthroughDirectory}/curriculum-analysis.json`,
     curriculumPath: `${walkthroughDirectory}/curriculum.json`,
     deckPlanPath: `${walkthroughDirectory}/deck-plan.json`,
-    lessonPlanPath: `${walkthroughDirectory}/lesson-plan.md`,
+    walkthroughPlanPath: `${walkthroughDirectory}/walkthrough-plan.md`,
     htmlPath: `${reviewDirectory}/walkthrough.html`
   };
 }
@@ -2246,8 +2917,9 @@ var SolutionWalkthroughGraph = m({
     delivered: c.replace(),
     failure: c.replace()
   },
-  entry: "prepareCurriculum",
+  entry: "selectDelivery",
   nodes: {
+    selectDelivery: l(async () => g(), { title: "Select delivery mechanism" }),
     prepareCurriculum: u({
       graph: WalkthroughCurriculumGraph,
       title: "Prepare the curriculum",
@@ -2266,9 +2938,9 @@ var SolutionWalkthroughGraph = m({
       parameters: (state) => ({ context: state.context, plan: must(state.plan, "deck plan") }),
       onResult: (_state, { output }) => output.outcome === "failed" ? { failure: output.failure } : { delivered: output }
     }),
-    runSocratic: u({
-      graph: WalkthroughSocraticGraph,
-      title: "Run the Socratic walkthrough",
+    runInteractive: u({
+      graph: WalkthroughInteractiveGraph,
+      title: "Run the interactive walkthrough",
       parameters: (state) => state.context,
       onResult: (_state, { output }) => output.outcome === "failed" ? { failure: output.failure } : { delivered: output }
     }),
@@ -2280,22 +2952,20 @@ var SolutionWalkthroughGraph = m({
     }, { title: "Report the failure" })
   },
   edges: {
-    afterPrepareCurriculum: f({
-      from: "prepareCurriculum",
-      to: ["reportFailure", "planDeck", "runSocratic"],
-      choose: (state) => {
-        if (state.failure) return { to: "reportFailure" };
-        return { to: state.deliveryMechanism === "presentation" ? "planDeck" : "runSocratic" };
-      }
+    afterSelectDelivery: f({
+      from: "selectDelivery",
+      to: ["prepareCurriculum", "runInteractive"],
+      choose: (state) => ({ to: state.deliveryMechanism === "presentation" ? "prepareCurriculum" : "runInteractive" })
     }),
+    afterPrepareCurriculum: afterPhase("prepareCurriculum", "planDeck"),
     afterPlanDeck: afterPhase("planDeck", "buildDeck"),
     afterBuildDeck: afterPhase("buildDeck", "presentationCreated"),
-    afterRunSocratic: afterPhase("runSocratic", "socraticCompleted"),
+    afterRunInteractive: afterPhase("runInteractive", "interactiveCompleted"),
     afterReportFailure: f({ from: "reportFailure", to: ["failed"], choose: () => ({ to: "failed" }) })
   },
   outcomes: {
     presentationCreated: p({ kind: "success", title: "Presentation created", output: (state) => must(state.delivered, "delivered walkthrough") }),
-    socraticCompleted: p({ kind: "success", title: "Socratic walkthrough completed", output: (state) => must(state.delivered, "delivered walkthrough") }),
+    interactiveCompleted: p({ kind: "success", title: "Interactive walkthrough completed", output: (state) => must(state.delivered, "delivered walkthrough") }),
     failed: p({ kind: "failure", title: "Solution walkthrough failed", output: (state) => ({ outcome: "failed", reason: must(state.failure, "failure").diagnostic }) })
   }
 });
@@ -2306,13 +2976,13 @@ function afterPhase(from, next) {
 // src/types.ts
 var familiarityLevels = ["new", "familiar"];
 var technicalDepthLevels = ["product", "system-design", "implementation"];
-var deliveryMechanisms = ["presentation", "socratic-walkthrough"];
+var deliveryMechanisms = ["presentation", "interactive-walkthrough"];
 
 // src/index.ts
 var index_default = h({
   command: () => ({
     title: "Solution Walkthrough Story",
-    description: "Reuse or create the curriculum and deck plan, then build a presentation or start a Socratic walkthrough.",
+    description: "Build a standalone presentation or run a reviewed interactive walkthrough of the proposed design.",
     hidden: true,
     inputs: [
       { kind: "text", key: "story", label: "Story or story URL" },
@@ -2347,7 +3017,7 @@ var index_default = h({
         label: "How should this walkthrough be delivered?",
         options: [
           { value: "presentation", label: "Presentation", hint: "Reuse approved planning artifacts when present and rebuild the standalone deck." },
-          { value: "socratic-walkthrough", label: "Socratic walkthrough", hint: "Explore the approved curriculum through an interactive guide." }
+          { value: "interactive-walkthrough", label: "Interactive walkthrough", hint: "Plan, review, and walk through the proposed design with an interactive guide." }
         ],
         default: "presentation"
       }

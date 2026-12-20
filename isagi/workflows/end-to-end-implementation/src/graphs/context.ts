@@ -24,7 +24,7 @@ export type DesignSummary = {
 };
 
 export type WalkthroughResult =
-  | { readonly outcome: 'socratic-walkthrough-completed'; readonly curriculumPath: string }
+  | { readonly outcome: 'interactive-walkthrough-completed'; readonly walkthroughPlanPath: string }
   | {
       readonly outcome: 'presentation-created';
       readonly curriculumPath: string;
@@ -64,7 +64,7 @@ export type Familiarity = (typeof familiarityLevels)[number];
 export const technicalDepthLevels = ['product', 'system-design', 'implementation'] as const;
 export type TechnicalDepth = (typeof technicalDepthLevels)[number];
 
-export const deliveryMechanisms = ['socratic-walkthrough', 'presentation'] as const;
+export const deliveryMechanisms = ['interactive-walkthrough', 'presentation'] as const;
 export type DeliveryMechanism = (typeof deliveryMechanisms)[number];
 
 export const pullRequestChoices = ['yes', 'no'] as const;
@@ -90,6 +90,7 @@ export const designPaths = {
 export const reviewDirectory = `${storyRoot}/walkthrough`;
 export const curriculumPath = `${reviewDirectory}/.walkthrough/curriculum.json`;
 export const deckPlanPath = `${reviewDirectory}/.walkthrough/deck-plan.json`;
+export const walkthroughPlanPath = `${reviewDirectory}/.walkthrough/walkthrough-plan.md`;
 export const presentationPath = `${reviewDirectory}/walkthrough.html`;
 
 export const uiBriefPath = `${storyRoot}/design/ui-brief.md`;

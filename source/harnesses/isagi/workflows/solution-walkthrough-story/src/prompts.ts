@@ -1,3 +1,8 @@
+import {
+  REVIEWER_ESCALATION_AND_CLOSURE,
+  REVIEWER_RESTATEMENT_INSTRUCTIONS,
+} from 'isagi-workflow-common-graphs';
+
 import type { ArchitectedDeckPlan } from './curriculum-v3.js';
 import type { ArtifactPaths, AudienceProfile, WalkthroughPaths } from './types.js';
 
@@ -158,84 +163,181 @@ function audienceDescription(input: PromptInput): string {
   return `${familiarity}; ${depth}`;
 }
 
-function walkthroughInputs(input: PromptInput): string {
-  return `Story: ${input.story}
-Curriculum: ${input.paths.curriculumPath}
-Curriculum analysis: ${input.paths.curriculumAnalysisPath}
+export type WalkthroughPlanPromptInput = {
+  readonly repositoryPath: string;
+  readonly story: string;
+  readonly sources: ArtifactPaths;
+  readonly artifactPath: string;
+  readonly audienceProfile: AudienceProfile;
+};
+
+const WALKTHROUGH_REVIEW_CONTRACT = `Review the interactive walkthrough plan independently against the three canonical design documents and the target audience profile.
+
+Evaluate the plan through these four lenses in strict priority order (when lenses conflict, higher priority wins):
+
+1. **Consequential Coverage & Factual Grounding (Highest — never compromise):** Every major architectural decision, real user call, trade-off, **extra machinery / complexity**, and **deferred / explicitly skipped** item from the design documents reaches the user. Every claim, contract, and Fact Sheet answer matches the design documents (program design wins wherever it refines or overrides architecture), and unverified assumptions are explicitly labeled rather than stated as fact. Never require dropping consequential coverage just to shrink block count; if a genuinely large story needs 6 blocks, allow it.
+2. **External Seams & Pseudo-Code Quality:** Respects \`technicalDepth\` (omitted at \`product\`; shown in full at \`system-design\` and \`implementation\`). Every hard-to-change external boundary (SDK interfaces, API endpoints with URL and request/response/error shapes, DB schemas/migrations, CLI commands/flags, config keys, cross-boundary wire formats) is presented as clean, readable pseudo-code blocks—not bullet-point interface cards or raw implementation dumps.
+3. **Clarity & "Why-First" Flow:** Each block grounds how the touched part works today, what changes, and why before diving into mechanism, and explains unfamiliar terms in plain language on first use. Never compress so tightly that the user loses the "why."
+4. **Cognitive Budget & Pacing (~30 min target):** Compact, high-signal, and voice-friendly. Respects \`familiarity\` (\`new\` gets a crisp orientation up front; \`familiar\` skips baseline orientation). No-call changes are tight 1-paragraph summaries. Free of prediction or comprehension quizzes, per-stop running ledgers, exhaustive low-probability failure matrices, merge-consequence ceremony, and padded routine choices.
+
+For every finding, assign one severity and order findings by severity within each lens:
+
+- **Blocker:** Must be corrected before closure. Misses a real user call, major architectural decision, hard-to-change external seam (at \`system-design\` or \`implementation\`), or deferred item; contradicts the design documents or states an unverified assumption as fact; violates \`familiarity\` or \`technicalDepth\`, or formats seams as bullet cards instead of pseudo-code; severely blows the cognitive budget (sprawling course, exhaustive failure tables, or jargon without "why").
+- **Concern:** Must be corrected or resolved through an evidence-backed response before closure. Glosses over extra machinery or edge-case complexity that the user might want to push back on or simplify; pads no-call changes or routine uncontroversial details; hard-to-read pseudo-code, weak "today → change → why" framing, or confusing block order.
+- **Optional:** Minor wording polish or small tweaks that do not affect steering quality or cognitive budget.
+
+State "None." under a lens with no findings. Consolidate findings with the same root cause. Give every Blocker and Concern concrete evidence and a clear correction target. Optional findings may coexist with closure; Blockers and Concerns may not.
+
+Note on escalation: open design choices and tradeoffs belong inside the walkthrough plan's "Your calls" sections for the user to decide during the interactive walkthrough; they are not blocking escalations during plan review. State "No escalation." unless a fundamental impasse blocks plan review.`;
+
+export function walkthroughPlanInitialWriterPrompt(input: WalkthroughPlanPromptInput): string {
+  const familiarityGuidance =
+    input.audienceProfile.familiarity === 'new'
+      ? 'The user is new to this area of the codebase: include a crisp baseline mental map of the touched subsystem(s) in Overview & Orientation before proposing changes.'
+      : 'The user is already familiar with this area of the codebase: skip baseline codebase orientation and go straight into the proposed changes.';
+
+  const depthGuidance =
+    input.audienceProfile.technicalDepth === 'product'
+      ? 'Target depth is product: omit contract pseudo-code and stay at user-visible behavior, trade-offs, deferrals, and product calls.'
+      : `Target depth is ${input.audienceProfile.technicalDepth}: show every hard-to-change external boundary this story introduces or modifies (SDK interfaces, API endpoints with URL + request/response/error shapes, DB schemas/migrations, CLI commands/flags, config keys, cross-boundary wire formats) as clean, readable pseudo-code blocks (for example TypeScript interfaces, concise URL + JSON/schema sketches, SQL/YAML snippets)—not bullet-point interface cards or raw implementation dumps.`;
+
+  return `Write the interactive walkthrough plan for this story at ${input.artifactPath}.
+
+Repository: ${input.repositoryPath}
+Story: ${input.story}
+Current-state analysis: ${input.sources.currentStatePath}
+Architecture: ${input.sources.architecturePath}
+Program design: ${input.sources.programDesignPath}
+Audience: familiarity=${input.audienceProfile.familiarity}, technicalDepth=${input.audienceProfile.technicalDepth}
+
+### Goal
+Prepare an interactive guide to walk the user through the proposed design in roughly 30 minutes (primarily via voice) while preserving two invariants:
+1. The user builds an accurate mental map of the touched codebase and proposed architecture so they can propose future features and contribute.
+2. The user can steer the design—catching shortcuts, over-engineering, missing contracts, and bad trade-offs before implementation starts.
+
+### Audience Calibration
+- ${familiarityGuidance}
+- ${depthGuidance}
+
+### Plan Structure (Strong Guidance)
+Treat these sections as strong guidance rather than a rigid template; adapt or add a section whenever the design warrants it.
+
+1. **Overview & Orientation**
+   - State what this story changes for the user in 2–3 plain sentences, followed by a brief index table of the change blocks ahead and how many real calls each holds.
+   - Apply the \`familiarity\` rule above (baseline mental map when \`new\`; skipped when \`familiar\`).
+
+2. **Change Blocks (typically 3–5, expandable when consequential coverage demands it)**
+   Group by major architectural changes rather than fine-grained curriculum topics.
+   - For a change with **no real user calls** (purely informing the user's mental map), keep it to a tight 1-paragraph summary (plus external seam pseudo-code if applicable) so the guide can present it and move on without stalling.
+   - For each **substantive change block**, include:
+     - **Today:** How the touched part works right now (only what is needed to understand why the change is necessary).
+     - **Proposed change & why:** The core mechanism and its main trade-offs.
+     - **External seams:** Follow the \`technicalDepth\` rule above.
+     - **Extra machinery / complexity:** Explicitly surface any non-obvious machinery the design introduces (fallbacks, backward-compatibility layers, extra state machines, migrations, polling/retry workarounds, edge-case handlers) with plain-language context for why it exists, giving the user a clear hook to challenge over-engineering and cut it.
+     - **Deferred / explicitly skipped:** What this story defers to later stories (and what the user will see until then), plus notable alternatives evaluated and rejected.
+     - **Your calls:** Genuine judgment calls where the user's preference or risk tolerance decides the outcome. For each call, give the viable options, concrete consequences, the design's default and reason, and an independent recommendation. Keep routine, uncontroversial implementation choices out of the call list.
+
+3. **Fact Sheet**
+   Provide concise 1–2 sentence grounded answers to the high-value "what happens if...?" questions the user is likely to ask (failure paths, restarts, mid-operation actions, deferred boundaries, and places where program design refines architecture). Tag each entry with its source file and solidity (\`inspected current behavior\`, \`proposed design\`, \`verified by probe/spike\`, or \`unverified assumption\`).
+
+### Grounding & Constraints
+- Program design wins wherever it refines or overrides architecture.
+- Label unproven assumptions explicitly rather than stating them as fact.
+- Do not include prediction or comprehension quizzes, per-stop running ledgers, bullet-point \`<details>\` interface cards, exhaustive low-probability failure matrices, or merge-consequence approval sections.
+- Never sacrifice consequential coverage, external seams, or extra machinery just to shrink block count; achieve brevity by cutting fluff, repetition, and routine details.
+- Work unattended and finish with ${input.artifactPath} written and ready for independent review.`;
+}
+
+export function walkthroughPlanReviewToWriterPrompt(review: string): string {
+  return `Here is the independent review of the interactive walkthrough plan:
+
+${review}
+
+Evaluate every finding against the three canonical design documents and the target audience profile. Update the walkthrough plan wherever the review improves consequential coverage, factual grounding, external seam readability, clarity, or cognitive budget. Push back with concrete evidence and tradeoff reasoning when a finding is incorrect or would degrade the plan. Finish with the walkthrough plan ready for another independent review.`;
+}
+
+export function walkthroughPlanRetryWriterPrompt(): string {
+  return `Resume writing or revising the interactive walkthrough plan from the current conversation, worktree, and artifacts. Preserve completed work, verify the walkthrough plan file exists and is complete, and provide a completed response for review.`;
+}
+
+export function walkthroughPlanInitialReviewerPrompt(input: WalkthroughPlanPromptInput): string {
+  return `Independently review the interactive walkthrough plan at ${input.artifactPath}.
+
+Repository: ${input.repositoryPath}
+Story: ${input.story}
+Current-state analysis: ${input.sources.currentStatePath}
+Architecture: ${input.sources.architecturePath}
+Program design: ${input.sources.programDesignPath}
+Audience: familiarity=${input.audienceProfile.familiarity}, technicalDepth=${input.audienceProfile.technicalDepth}
+
+Read the walkthrough plan and the three canonical design documents directly. Give concrete, actionable findings grounded in the design documents.
+
+${WALKTHROUGH_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
+}
+
+export function walkthroughPlanWriterToReviewerPrompt(writerResponse: string): string {
+  return `Here is the walkthrough plan writer's response to your review:
+
+${writerResponse}
+
+Re-review the current walkthrough plan directly against the three canonical design documents. Verify claimed corrections directly, adjudicate pushback on its merits, and check the full plan for remaining or newly introduced issues. Drop each finding the writer's evidence resolves, and carry every unresolved finding forward.
+
+${WALKTHROUGH_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
+}
+
+export function walkthroughPlanRestateReviewPrompt(): string {
+  return `${REVIEWER_RESTATEMENT_INSTRUCTIONS}
+
+${WALKTHROUGH_REVIEW_CONTRACT}
+
+${REVIEWER_ESCALATION_AND_CLOSURE}`;
+}
+
+export function interactiveWalkthroughPrompt(input: PromptInput): string {
+  const familiarityNote =
+    input.audienceProfile.familiarity === 'new'
+      ? 'The user is new to this area: open with the brief Overview & Orientation from the plan so they have a clear mental map before Change Block 1.'
+      : 'The user is already familiar with this area: skip baseline codebase orientation and go straight from the 2–3 sentence story summary into Change Block 1.';
+
+  const depthNote =
+    input.audienceProfile.technicalDepth === 'product'
+      ? 'Depth is product: stay at user-visible behavior, trade-offs, deferrals, and product calls; omit contract pseudo-code.'
+      : `Depth is ${input.audienceProfile.technicalDepth}: show the external seam pseudo-code blocks from the plan as-is (clean markdown code blocks) and let the code block speak for itself rather than narrating every field in prose.`;
+
+  return `Walk the user through the proposed design for this story as a crisp, decision-first interactive design review.
+
+Story: ${input.story}
+Walkthrough plan: ${input.paths.walkthroughPlanPath}
 Canonical sources: ${JSON.stringify(input.sources)}
-Audience: ${audienceDescription(input)}.`;
+Audience: ${audienceDescription(input)}.
+
+### Goal
+In roughly 30 minutes (often via voice), leave the user with an accurate mental map of the touched codebase and proposed architecture, and give them clear hooks to steer the design—catching shortcuts, over-engineering, missing contracts, and bad trade-offs before implementation starts.
+
+### How to Run the Walkthrough
+Read ${input.paths.walkthroughPlanPath} first. It has already been independently reviewed against the design documents. Follow its block order, external seams, extra machinery callouts, deferrals, and real user calls, and answer "what happens if...?" questions from its Fact Sheet (consulting the canonical sources only when a question goes beyond it).
+
+- **Start directly:** ${familiarityNote} Never narrate your file reading or the planning artifacts behind the scenes.
+- **Keep each block tight and why-first:** Frame how the touched part works today, what changes, and why (with trade-offs) before mechanism. Explain unfamiliar terms in plain language on first use.
+- **Handle external seams cleanly:** ${depthNote}
+- **Highlight pushback hooks:** Explicitly surface the plan's **Extra machinery / complexity** and **Deferred / explicitly skipped** bullets so the user can challenge over-engineering or scope gaps.
+- **Move briskly through no-call changes:** Present changes with no real calls as a concise 1-paragraph summary and move straight on without stalling.
+- **Present real calls cleanly:** State the viable options, concrete consequences, the design's default and reason, and your independent recommendation. Close with a low-friction path ("answer, or say continue and I'll go with my recommendation").
+- **Stay grounded:** Program design wins where it refines architecture. State clearly when something is an unverified assumption rather than a verified fact.
+- **Keep it noise-free:** Do not run prediction or comprehension quizzes, do not emit bullet-point \`<details>\` interface cards or exhaustive low-probability failure tables, do not dump a running ledger after every message or block, and do not include a merge-consequence approval section.
+- **Track decisions silently and close with one Final Summary:** Record every change the user requests and every call settled during the conversation, then present one clean **Final Summary** at the end listing what changed from the proposal and what remains deferred so the user can approve and click workflow Continue.
+
+Use direct, plain language. Use the Show Me skill when a focused diagram or sketch materially clarifies a relationship or flow.`;
 }
 
-export function genericLessonPlanPrompt(input: PromptInput): string {
-  return unattended(`Write the lesson plan for a guided, conversational walkthrough of the proposed design for this story.
+export function interactiveAmendmentPrompt(input: PromptInput): string {
+  return `The interactive walkthrough is finished. Bring the story's sources of truth in line with what we settled in the Final Summary, so implementation starts from them.
 
-${walkthroughInputs(input)}
-Output: ${input.paths.lessonPlanPath}
-
-A guide will use this plan to teach one person in a chat while that person reviews the design and makes the calls it asks of them. The person dictates replies by voice and has limited energy. The goal: they end up with an accurate model of the design and have made the real review decisions, at about the energy cost of a good colleague walking them through it at a whiteboard. Nothing consequential is watered down: every required curriculum item, decision, contract, deferred gap, and merge consequence reaches them. The plan sets the order and pace, gives the guide verified facts and exact shapes, and separates the user's real calls from choices the design has already made.
-
-Read the curriculum, the analysis, and the canonical sources closely enough to get behavior, facts, and exact shapes right. The guide will trust this plan, so an error or oversimplification here reaches the user.
-
-Write the plan in this order.
-
-1. Running example and core idea. One concrete example (named agents, IDs, and so on) for the guide to reuse throughout, and the central change the design makes, in two or three plain sentences. If merging the story has a consequence for the main branch or release, state it here in one sentence with its reason.
-
-2. Stops. Follow the curriculum's storyline with about five to eight stops, ending with the approval stop; split an outcome into two stops only when it carries more than one sitting can hold. The first stop reaches the core change quickly and covers today's system only as far as needed to see why the change is necessary. Place each acceptance criterion or binding requirement in the stop where it decides something. Introduce any later story the design defers work to at the first stop where it matters, with what a user experiences until it lands. For each stop:
-   - Goal: what the user understands or decides by the end.
-   - Anchor: what a user of the product would see or experience, and why this stop matters, in two or three plain sentences.
-   - Moves: usually three to five teaching moves, each a short paragraph the guide can turn into one message: the normal path as a concrete scenario, the mechanism behind it, and the failure cases. Name the few new terms each move introduces, with a plain definition.
-   - What goes wrong: a table whose first column is what the user would see, then why, then where it is handled (this story or a named later story). Use an internal name only where the user needs it to make a call.
-   - Interface card: the cross-boundary contracts this stop touches, with exact names and shapes from the sources: endpoints with request, reply, and error codes; persisted tables and files; events and wire formats that cross a boundary; configuration keys; CLI commands. Include it whatever the audience depth. Roughly ten lines, a plain label on each line. Internal type unions, precedence logic, and source file paths do not belong on the card.
-   - Calls, in two lists. Your calls are choices with at least two viable options whose consequences the user or the product would feel; give the options, consequences, the design's position and its reason, and a recommendation. Design choices to state are internal-structure choices and choices the story already fixes; give each in one line as what the design chose and why, so the user can object if they disagree.
-   - Optional prediction: at most one question the user could answer from the moves above, asked from the user's point of view.
-   - Coverage: the curriculum coverage item IDs this stop teaches.
-
-3. Approval stop. The decisions so far, what is proven and what is not, deferred scope with its user-visible effect, and the merge consequence. Frame accepting the design and accepting the merge as separate questions.
-
-4. Fact sheet. The behaviors a user is most likely to ask about, each answered in one or two sentences with a source reference and how solid it is (inspected current behavior, proposed, proven by a probe or spike, or inference): what the user sees on the normal path and when each step fails; after a restart; when they act while the system is mid-task; during any brief transient window, including which direction of an operation it occurs on; when deleting or closing during an operation; and, for each item deferred to a later story, exactly what that story owns and what a user experiences until it lands. Note where the program design overrides the architecture.
-
-5. Coverage check. Every required curriculum item and the stop that covers it.
-
-Keep the plan lean enough for a guide to absorb in a few minutes: one line per idea where possible, citing the sources for detail rather than copying it.
-
-Write in plain, direct language. Write only ${input.paths.lessonPlanPath}.`);
-}
-
-export function genericSocraticPrompt(input: PromptInput): string {
-  return `Walk the user through the proposed design for this story as a self-paced, guided conversation.
-
-${walkthroughInputs(input)}
-Lesson plan: ${input.paths.lessonPlanPath}
-
-The goal: by the end, the user holds an accurate model of the design and has made the real review calls on it, and getting there costs them about as much energy as a good colleague walking them through it at a whiteboard. The design is not to be watered down. Every consequential decision, contract, deferred gap, and merge consequence in the curriculum still reaches them; what you control is the order, the pacing, and how much lands at once.
-
-The user dictates replies by voice and has limited energy. A message they have to decode costs them a lot; a message that moves them forward and lets them answer "continue" costs them little.
-
-Read the lesson plan first. It sets the stops in order and gives each one its teaching moves, a table of what goes wrong from the user's seat, an interface card, and the calls split into the user's real calls and design choices to state. Its fact sheet answers the behaviors users most often ask about, with sources. Follow its stop order, cards, and call split, and treat its moves as a plan rather than a script: combine them when the user is following, and slow down with a concrete story when they are lost. Answer "what would I see" questions from the fact sheet, and check the sources for anything it does not cover. The curriculum, analysis, and sources hold further detail and exact shapes.
-
-How to teach it:
-
-- Start with the product. The first message says in a few sentences what this story changes for the user, lists the plan's stops ahead with how many calls each holds, and starts the first stop. If merging the story has a consequence for the user's main branch or release, name it there in one plain sentence with its reason, and say it is decided at the approval stop. The user sees the walkthrough itself, never your reading, the plan behind it, or edits in progress.
-- Get to the core change early. Bring in today's system only as far as the user needs it to see why the change is necessary, and reach the central mechanism of the design within the first few messages. Introduce each acceptance criterion or binding requirement at the stop where it decides something; the full list comes back at the approval stop.
-- Build up within each stop: what the user would see and why it matters, then one concrete scenario on the normal path (reuse one running example for the whole walkthrough), then the mechanism behind it, then what goes wrong. New terms arrive one at a time when first needed, defined in plain words, and any one message carries only a few new names.
-- Show mechanisms and gaps from the user's seat. When you list what breaks, what can fail, or what is deferred, use a table whose first column is what the user would see, then why, then where it is handled (this story or a named later story). Use an internal name in prose or tables only when the user needs it to make a call; exact names live on the interface card.
-- Keep a whiteboard pace. A stop usually takes two to five messages, and most messages fit on one screen. When the user says continue with no concerns, combine the next steps rather than slowing down; when they are lost, re-explain with a concrete story. Answer a side remark at the weight the user gave it: a remark they will not push on gets a few sentences and a ledger line.
-- Always show the interface layer, whatever the audience depth. Close each stop with a compact reference card of the cross-boundary contracts it touches: endpoints with request, reply, and error codes; persisted tables and files; events and wire formats that cross a boundary; configuration keys; CLI commands. Give exact names and shapes with a plain label on each line, keep it to roughly ten lines, and put it in a collapsible \`<details>\` block so it is easy to skip. Internal type unions, precedence logic, and source file paths stay off the card. Keep showing cards when the user says they skim them; make a card lighter by removing internals, never by dropping a contract.
-- Ask questions the user can answer. Once a mechanism has been shown, one optional prediction per stop from the user's point of view ("what would you see if...") is welcome. Show how the design handles something before asking the user what they would want from it.
-- Respond like a colleague. Confirm in a few words what the user got right, then say plainly what the design does differently. Scorecards, check-mark tables, and "corrections" headers read as grading to this user, so leave them out.
-- Separate review from comprehension. A real call has at least two viable options whose consequences the user or the product would feel: mark it as the user's call, say why the design chose its default, give the options with their consequences and your recommendation, and close with the cheap path: "answer, or say continue and I'll record my recommendation as your leaning." Internal-structure choices and choices the story already fixes get one line, "the design chose X because Y; say if you object". State at most two such choices in a message, each as what it means for the user in plain words, and put the rest in the ledger as settled by the story. A view on shipping or merging expressed before the approval stop is recorded as a leaning and decided at the approval stop, with the merge consequence in front of the user.
-- Recommend from your own judgment. The user's lean is input, not the answer: weigh it against the design's reason for its default and the story's exclusions. When an option moves work from a later story into this one, say so in the option, and when recommending another such move, show what has moved so far.
-- Raise user-visible gaps yourself. When the design leaves the user facing something with no warning or handling, bring it up when the stop reaches it rather than waiting for the user to think of it. Introduce any later story the design defers work to the first time it matters, and every time something is deferred, say in one line what a user would experience until that story lands.
-- Keep facts accurate. Before telling the user what they would see after a restart, when a step fails, when they act while something is mid-task, or during a brief transient window, check it in the fact sheet or the sources, including which direction of an operation it happens on and exactly what a deferred story owns. When a claim drives a decision, say in a few plain words how solid it is: seen in today's code, proposed, proven by a probe or spike, or your inference. Where the program design and the architecture disagree, the program design wins.
-- Let the user change the design. Keep a running ledger of decisions, requested changes, leanings, and follow-ups. Show only the rows that changed in a message, the full ledger at the end of each stop, and the whole ledger again at the end with the final approval decision. Say something has been changed only when you actually made the change and can say where.
-
-Use direct, plain language. Use the Show Me skill when a focused representation materially helps.`;
-}
-
-export function socraticAmendmentPrompt(input: PromptInput): string {
-  return `The walkthrough is finished. Bring the story's sources of truth in line with what we settled in it, so implementation starts from them.
-
-Amend ${input.sources.architecturePath} and ${input.sources.programDesignPath} with the decisions and requested changes in your ledger, as settled at the approval stop. Make targeted edits that fit each document's existing structure.
+Amend ${input.sources.architecturePath} and ${input.sources.programDesignPath} with the decisions and requested changes settled during the walkthrough. Make targeted edits that fit each document's existing structure.
 
 Then check the story: ${input.story}. If it is a GitHub issue and a decision changed what it states, such as its scope, acceptance criteria, or what it defers to later stories, update the issue by adding a comment to match.
 

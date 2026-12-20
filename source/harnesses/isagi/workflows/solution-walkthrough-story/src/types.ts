@@ -18,7 +18,7 @@ export type Familiarity = (typeof familiarityLevels)[number];
 export const technicalDepthLevels = ['product', 'system-design', 'implementation'] as const;
 export type TechnicalDepth = (typeof technicalDepthLevels)[number];
 
-export const deliveryMechanisms = ['presentation', 'socratic-walkthrough'] as const;
+export const deliveryMechanisms = ['presentation', 'interactive-walkthrough'] as const;
 export type DeliveryMechanism = (typeof deliveryMechanisms)[number];
 
 export type AudienceProfile = {
@@ -32,6 +32,6 @@ export type WalkthroughPaths = {
   readonly curriculumAnalysisPath: string;
   readonly curriculumPath: string;
   readonly deckPlanPath: string;
-  readonly lessonPlanPath: string;
+  readonly walkthroughPlanPath: string;
   readonly htmlPath: string;
 };

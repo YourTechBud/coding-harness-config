@@ -66,16 +66,14 @@ export const WalkthroughCurriculumGraph = createGraph<State, {}, CurriculumParam
         try {
           const removed = removePlanningArtifacts(state.repositoryPath, paths);
           await ctx.log('warning', `Reset walkthrough planning artifacts after deterministic validation failed: ${errorText(error)} Removed: ${removed.join(', ') || 'none'}.`);
-          reusableArtifacts = { curriculum: false, deckPlan: false, lessonPlan: false };
+          reusableArtifacts = { curriculum: false, deckPlan: false };
         } catch (removalError) {
           return failStep(ctx, { phase: 'Solution walkthrough failed', message: 'Invalid walkthrough planning artifacts could not be reset.' }, errorText(removalError));
         }
       }
 
       if (reusableArtifacts.curriculum) {
-        const deckMessage = state.deliveryMechanism === 'presentation'
-          ? reusableArtifacts.deckPlan ? 'The approved deck plan will also be reused.' : 'A new deck plan will be created.'
-          : reusableArtifacts.lessonPlan ? 'The approved lesson plan will also be reused.' : 'A new lesson plan will be created.';
+        const deckMessage = reusableArtifacts.deckPlan ? 'The approved deck plan will also be reused.' : 'A new deck plan will be created.';
         await ctx.log('info', `Reusing existing curriculum ${paths.curriculumPath}; curriculum design is skipped.`);
         await ctx.setUiFeedback({ phase: 'Reusing the approved curriculum', message: deckMessage });
         return complete({ update: { curriculumReusable: true } });

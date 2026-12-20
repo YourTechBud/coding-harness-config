@@ -24,6 +24,7 @@ import {
   must,
   presentationPath,
   reviewDirectory,
+  walkthroughPlanPath,
   type DeliveryMechanism,
   type Failed,
   type Failure,
@@ -47,7 +48,7 @@ type State = WalkthroughParameters & {
 };
 
 // An existing presentation is reused; otherwise the solution walkthrough builds the presentation or
-// runs the Socratic walkthrough the user chose.
+// runs the interactive walkthrough the user chose.
 export const WalkthroughGraph = createGraph<State, {}, WalkthroughParameters, WalkthroughOutput>({
   key: 'EndToEndImplementationWalkthrough',
   title: 'Walk through the solution',
@@ -99,12 +100,13 @@ export const WalkthroughGraph = createGraph<State, {}, WalkthroughParameters, Wa
 function readWalkthroughResult(output: SolutionWalkthroughOutput, deliveryMechanism: DeliveryMechanism): GraphUpdate<State> {
   const failed = (diagnostic: string) => ({ failure: { message: 'Solution walkthrough failed', diagnostic } });
   if (output.outcome === 'failed') return failed(`solution-walkthrough-story failed: ${output.reason}`);
-  if (output.curriculumPath !== curriculumPath) return failed('solution-walkthrough-story returned an unexpected curriculum path.');
-  if (deliveryMechanism === 'socratic-walkthrough') {
-    if (output.outcome !== 'socratic-walkthrough-completed') return failed('solution-walkthrough-story returned an outcome that does not match Socratic mode.');
-    return { walkthrough: { outcome: 'socratic-walkthrough-completed', curriculumPath } };
+  if (deliveryMechanism === 'interactive-walkthrough') {
+    if (output.outcome !== 'interactive-walkthrough-completed') return failed('solution-walkthrough-story returned an outcome that does not match interactive walkthrough mode.');
+    if (output.walkthroughPlanPath !== walkthroughPlanPath) return failed('solution-walkthrough-story returned an unexpected walkthrough plan path.');
+    return { walkthrough: { outcome: 'interactive-walkthrough-completed', walkthroughPlanPath } };
   }
   if (output.outcome !== 'presentation-created') return failed('solution-walkthrough-story returned an outcome that does not match presentation mode.');
+  if (output.curriculumPath !== curriculumPath) return failed('solution-walkthrough-story returned an unexpected curriculum path.');
   if (output.deckPlanPath !== deckPlanPath || output.presentationPath !== presentationPath) return failed('solution-walkthrough-story returned unexpected presentation paths.');
   const counts = [output.neighborhoodCount, output.contentMomentCount, output.substantiveSlideCount, output.totalSlideCount, output.coverageItemCount];
   if (!counts.every((count) => Number.isInteger(count) && count > 0)) return failed('solution-walkthrough-story returned invalid presentation counts.');

@@ -32,13 +32,15 @@ function start(deliveryMechanism: SolutionWalkthroughParameters['deliveryMechani
   });
 }
 
-test('the business graph is four phases and a failure report', () => {
-  assert.deepEqual(Object.keys(graph.nodes), ['prepareCurriculum', 'planDeck', 'buildDeck', 'runSocratic', 'reportFailure']);
+test('the business graph routes delivery before curriculum preparation', () => {
+  assert.deepEqual(Object.keys(graph.nodes), ['selectDelivery', 'prepareCurriculum', 'planDeck', 'buildDeck', 'runInteractive', 'reportFailure']);
   assertDestinationsDeclared(graph);
 });
 
-test('a presentation prepares the curriculum, plans the deck, and builds it from that plan', () => {
-  const prepared = visitSubgraph(graph, 'prepareCurriculum', start(), { outcomeId: 'ready', outcomeKind: 'success', output: { outcome: 'ready' } });
+test('a presentation prepares the curriculum, plans the deck, and builds it from that plan', async () => {
+  const selected = await visit(graph, 'selectDelivery', workflowHarness('/workspace').ctx, start('presentation'));
+  assert.equal(selected.to, 'prepareCurriculum');
+  const prepared = visitSubgraph(graph, 'prepareCurriculum', selected.state, { outcomeId: 'ready', outcomeKind: 'success', output: { outcome: 'ready' } });
   assert.equal(prepared.to, 'planDeck');
   const planned = visitSubgraph(graph, 'planDeck', prepared.state, { outcomeId: 'planned', outcomeKind: 'success', output: { outcome: 'planned', plan: plan() } });
   assert.equal(planned.to, 'buildDeck');
@@ -48,13 +50,13 @@ test('a presentation prepares the curriculum, plans the deck, and builds it from
   assert.deepEqual(graph.outcomes.presentationCreated!.output(built.state), presentation);
 });
 
-test('a Socratic walkthrough skips the deck and returns its canonical outcome', () => {
-  const prepared = visitSubgraph(graph, 'prepareCurriculum', start('socratic-walkthrough'), { outcomeId: 'ready', outcomeKind: 'success', output: { outcome: 'ready' } });
-  assert.equal(prepared.to, 'runSocratic');
-  const completed = { outcome: 'socratic-walkthrough-completed', curriculumPath: paths.curriculumPath } as const;
-  const finished = visitSubgraph(graph, 'runSocratic', prepared.state, { outcomeId: 'completed', outcomeKind: 'success', output: completed });
-  assert.equal(finished.to, 'socraticCompleted');
-  assert.deepEqual(graph.outcomes.socraticCompleted!.output(finished.state), completed);
+test('an interactive walkthrough bypasses curriculum preparation and returns its canonical outcome', async () => {
+  const selected = await visit(graph, 'selectDelivery', workflowHarness('/workspace').ctx, start('interactive-walkthrough'));
+  assert.equal(selected.to, 'runInteractive');
+  const completed = { outcome: 'interactive-walkthrough-completed', walkthroughPlanPath: paths.walkthroughPlanPath } as const;
+  const finished = visitSubgraph(graph, 'runInteractive', selected.state, { outcomeId: 'completed', outcomeKind: 'success', output: completed });
+  assert.equal(finished.to, 'interactiveCompleted');
+  assert.deepEqual(graph.outcomes.interactiveCompleted!.output(finished.state), completed);
 });
 
 test('a failed phase is reported once and ends in the failure outcome', async () => {

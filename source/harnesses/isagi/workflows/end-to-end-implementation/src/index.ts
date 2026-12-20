@@ -45,10 +45,10 @@ export default defineWorkflow({
         key: 'deliveryMechanism',
         label: 'Walkthrough delivery mechanism?',
         options: [
-          { value: 'socratic-walkthrough', label: 'Socratic walkthrough' },
+          { value: 'interactive-walkthrough', label: 'Interactive walkthrough' },
           { value: 'presentation', label: 'Presentation' },
         ],
-        default: 'socratic-walkthrough',
+        default: 'interactive-walkthrough',
       },
       {
         kind: 'select',
@@ -75,7 +75,7 @@ function parseVariables(variables: Variables): EndToEndImplementationParameters 
     story: parseStory(variables.story),
     familiarity: parseEnum(variables.familiarity, 'familiarity', familiarityLevels, 'new'),
     technicalDepth: parseEnum(variables.technicalDepth, 'technicalDepth', technicalDepthLevels, 'system-design'),
-    deliveryMechanism: parseEnum(variables.deliveryMechanism, 'deliveryMechanism', deliveryMechanisms, 'socratic-walkthrough'),
+    deliveryMechanism: parseEnum(variables.deliveryMechanism, 'deliveryMechanism', deliveryMechanisms, 'interactive-walkthrough'),
     submitPullRequest: parseEnum(variables.submitPullRequest, 'submitPullRequest', pullRequestChoices, 'yes'),
   };
 }
