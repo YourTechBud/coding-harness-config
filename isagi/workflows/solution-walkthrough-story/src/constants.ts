@@ -32,13 +32,13 @@ export const walkthroughPlanReviewer = {
 
 export const walkthroughPlanWriterJudgment = {
   harness: 'antigravity',
-  model: 'gemini-4-hydrogen',
+  model: 'gemini-helium',
   effort: 'low',
 } satisfies AgentProfile;
 
 export const walkthroughPlanReviewerJudgment = {
   harness: 'antigravity',
-  model: 'gemini-4-hydrogen',
+  model: 'gemini-helium',
   effort: 'low',
 } satisfies AgentProfile;
 

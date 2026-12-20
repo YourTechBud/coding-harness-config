@@ -1246,12 +1246,12 @@ var implementerProseHeavy = {
 };
 var headlessJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var commitAgent = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "medium"
 };
 
@@ -1508,7 +1508,7 @@ var reviewer = {
 };
 var routingJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var reviewRoundCap = 6;

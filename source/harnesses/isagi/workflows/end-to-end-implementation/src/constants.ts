@@ -14,7 +14,7 @@ export const uiAgent = {
 
 export const uiReadinessJudgment = {
   harness: 'antigravity',
-  model: 'gemini-4-hydrogen',
+  model: 'gemini-helium',
   effort: 'low',
 } satisfies AgentProfile;
 
@@ -26,18 +26,18 @@ export const documentationAgent = {
 
 export const commitAgent = {
   harness: 'antigravity',
-  model: 'gemini-4-hydrogen',
+  model: 'gemini-helium',
   effort: 'medium',
 } satisfies AgentProfile;
 
 export const pullRequestAgent = {
   harness: 'antigravity',
-  model: 'gemini-4-hydrogen',
+  model: 'gemini-helium',
   effort: 'medium',
 } satisfies AgentProfile;
 
 export const pullRequestExtraction = {
   harness: 'antigravity',
-  model: 'gemini-4-hydrogen',
+  model: 'gemini-helium',
   effort: 'low',
 } satisfies AgentProfile;

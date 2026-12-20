@@ -760,12 +760,12 @@ var reviewer = {
 };
 var writerJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var reviewerJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 

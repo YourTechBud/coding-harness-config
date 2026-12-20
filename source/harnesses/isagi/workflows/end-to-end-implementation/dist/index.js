@@ -1837,12 +1837,12 @@ var implementerProseHeavy = {
 };
 var headlessJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var commitAgent = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "medium"
 };
 
@@ -2099,7 +2099,7 @@ var reviewer = {
 };
 var routingJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var reviewRoundCap = 6;
@@ -3708,12 +3708,12 @@ var reviewer2 = {
 };
 var writerJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var reviewerJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 
@@ -3876,12 +3876,12 @@ var writer2 = {
 };
 var writerJudgment2 = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var reviewerJudgment2 = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 
@@ -4057,12 +4057,12 @@ var reviewer4 = {
 };
 var writerJudgment3 = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var reviewerJudgment3 = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 
@@ -4335,7 +4335,7 @@ var uiAgent = {
 };
 var uiReadinessJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var documentationAgent = {
@@ -4345,17 +4345,17 @@ var documentationAgent = {
 };
 var commitAgent2 = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "medium"
 };
 var pullRequestAgent = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "medium"
 };
 var pullRequestExtraction = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 
@@ -6256,12 +6256,12 @@ var walkthroughPlanReviewer = {
 };
 var walkthroughPlanWriterJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var walkthroughPlanReviewerJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var deckArchitect = {

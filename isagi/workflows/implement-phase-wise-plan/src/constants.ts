@@ -32,7 +32,7 @@ export const implementerProseHeavy = {
 
 export const headlessJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low",
 } satisfies {
   readonly harness: WorkflowAgentHarness;
@@ -42,7 +42,7 @@ export const headlessJudgment = {
 
 export const commitAgent = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "medium",
 } satisfies {
   readonly harness: WorkflowAgentHarness;

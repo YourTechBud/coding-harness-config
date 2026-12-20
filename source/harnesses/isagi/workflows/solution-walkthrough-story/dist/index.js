@@ -2019,12 +2019,12 @@ var walkthroughPlanReviewer = {
 };
 var walkthroughPlanWriterJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var walkthroughPlanReviewerJudgment = {
   harness: "antigravity",
-  model: "gemini-4-hydrogen",
+  model: "gemini-helium",
   effort: "low"
 };
 var deckArchitect = {

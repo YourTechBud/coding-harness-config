@@ -20,12 +20,12 @@ export const reviewer = {
 
 export const writerJudgment = {
   harness: 'antigravity',
-  model: 'gemini-4-hydrogen',
+  model: 'gemini-helium',
   effort: 'low',
 } satisfies AgentProfile;
 
 export const reviewerJudgment = {
   harness: 'antigravity',
-  model: 'gemini-4-hydrogen',
+  model: 'gemini-helium',
   effort: 'low',
 } satisfies AgentProfile;
