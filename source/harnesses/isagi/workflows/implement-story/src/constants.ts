@@ -7,7 +7,7 @@ export type AgentProfile = {
 };
 
 export const planner = {
-  harness: 'antigravity',
-  model: 'gemini-4-neon',
+  harness: 'claude',
+  model: 'opus',
   effort: 'high',
 } satisfies AgentProfile;

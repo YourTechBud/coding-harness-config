@@ -3398,8 +3398,8 @@ import { resolve as resolve3 } from "node:path";
 
 // ../implement-story/src/constants.ts
 var planner = {
-  harness: "antigravity",
-  model: "gemini-4-neon",
+  harness: "claude",
+  model: "opus",
   effort: "high"
 };
 
