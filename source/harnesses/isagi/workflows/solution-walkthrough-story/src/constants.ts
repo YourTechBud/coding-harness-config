@@ -13,21 +13,21 @@ export const deckBuilder = {
 } satisfies AgentProfile;
 
 export const guide = {
-  harness: 'antigravity',
-  model: 'gemini-4-neon',
+  harness: 'claude',
+  model: 'opus',
   effort: 'medium',
 } satisfies AgentProfile;
 
 export const walkthroughPlanner = {
-  harness: 'antigravity',
-  model: 'gemini-4-neon',
-  effort: 'high',
+  harness: 'claude',
+  model: 'opus',
+  effort: 'medium',
 } satisfies AgentProfile;
 
 export const walkthroughPlanReviewer = {
-  harness: 'claude',
-  model: 'opus',
-  effort: 'high',
+  harness: 'antigravity',
+  model: 'gemini-4-neon',
+  effort: 'medium',
 } satisfies AgentProfile;
 
 export const walkthroughPlanWriterJudgment = {
@@ -43,7 +43,7 @@ export const walkthroughPlanReviewerJudgment = {
 } satisfies AgentProfile;
 
 export const deckArchitect = {
-  harness: 'antigravity',
-  model: 'gemini-4-neon',
-  effort: 'high',
+  harness: 'claude',
+  model: 'opus',
+  effort: 'medium',
 } satisfies AgentProfile;

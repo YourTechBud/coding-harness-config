@@ -14,7 +14,7 @@
   },
   "artifact": {
     "entry": "dist/index.js",
-    "sha256": "686fcfc06eed32f2e96d4f3d092c401c289965c05cdd304e4ad44643e4577107"
+    "sha256": "83df092821476c6250374174f1ca0338d29d947756f80db5bf421e6108989b97"
   },
   "structure": {
     "descriptorVersion": 2,

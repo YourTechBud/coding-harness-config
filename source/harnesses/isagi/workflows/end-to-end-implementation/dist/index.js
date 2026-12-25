@@ -6240,19 +6240,19 @@ var deckBuilder = {
   effort: "medium"
 };
 var guide = {
-  harness: "antigravity",
-  model: "gemini-4-neon",
+  harness: "claude",
+  model: "opus",
   effort: "medium"
 };
 var walkthroughPlanner = {
-  harness: "antigravity",
-  model: "gemini-4-neon",
-  effort: "high"
-};
-var walkthroughPlanReviewer = {
   harness: "claude",
   model: "opus",
-  effort: "high"
+  effort: "medium"
+};
+var walkthroughPlanReviewer = {
+  harness: "antigravity",
+  model: "gemini-4-neon",
+  effort: "medium"
 };
 var walkthroughPlanWriterJudgment = {
   harness: "antigravity",
@@ -6265,9 +6265,9 @@ var walkthroughPlanReviewerJudgment = {
   effort: "low"
 };
 var deckArchitect = {
-  harness: "antigravity",
-  model: "gemini-4-neon",
-  effort: "high"
+  harness: "claude",
+  model: "opus",
+  effort: "medium"
 };
 
 // ../solution-walkthrough-story/src/contracts.ts
