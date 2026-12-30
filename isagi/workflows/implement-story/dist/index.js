@@ -2807,8 +2807,8 @@ import { resolve as resolve2 } from "node:path";
 
 // src/constants.ts
 var planner = {
-  harness: "claude",
-  model: "opus",
+  harness: "antigravity",
+  model: "gemini-4-neon",
   effort: "high"
 };
 
