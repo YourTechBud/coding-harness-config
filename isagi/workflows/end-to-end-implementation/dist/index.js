@@ -1827,7 +1827,7 @@ var implementerUiHeavy = {
   kind: "ui-heavy",
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var implementerProseHeavy = {
   kind: "prose-heavy",
@@ -2095,7 +2095,7 @@ var fixer = {
 var reviewer = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var routingJudgment = {
   harness: "antigravity",
@@ -3704,7 +3704,7 @@ var writer = {
 var reviewer2 = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var writerJudgment = {
   harness: "antigravity",
@@ -4331,7 +4331,7 @@ import { resolve as resolve5 } from "node:path";
 var uiAgent = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var uiReadinessJudgment = {
   harness: "antigravity",
@@ -5245,7 +5245,7 @@ function g7(e) {
 var curriculumDesigner = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 
 // ../design-curriculum/src/contracts.ts
@@ -6242,12 +6242,12 @@ var deckBuilder = {
 var guide = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var walkthroughPlanner = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var walkthroughPlanReviewer = {
   harness: "antigravity",
@@ -6267,7 +6267,7 @@ var walkthroughPlanReviewerJudgment = {
 var deckArchitect = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 
 // ../solution-walkthrough-story/src/contracts.ts

@@ -15,13 +15,13 @@ export const deckBuilder = {
 export const guide = {
   harness: 'claude',
   model: 'opus',
-  effort: 'medium',
+  effort: 'low',
 } satisfies AgentProfile;
 
 export const walkthroughPlanner = {
   harness: 'claude',
   model: 'opus',
-  effort: 'medium',
+  effort: 'low',
 } satisfies AgentProfile;
 
 export const walkthroughPlanReviewer = {
@@ -45,5 +45,5 @@ export const walkthroughPlanReviewerJudgment = {
 export const deckArchitect = {
   harness: 'claude',
   model: 'opus',
-  effort: 'medium',
+  effort: 'low',
 } satisfies AgentProfile;

@@ -1,5 +1,5 @@
 export const curriculumDesigner = {
   harness: 'claude',
   model: 'opus',
-  effort: 'medium',
+  effort: 'low',
 } as const;

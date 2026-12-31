@@ -9,7 +9,7 @@ type AgentProfile = {
 export const uiAgent = {
   harness: 'claude',
   model: 'opus',
-  effort: 'medium',
+  effort: 'low',
 } satisfies AgentProfile;
 
 export const uiReadinessJudgment = {

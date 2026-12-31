@@ -1084,7 +1084,7 @@ var implementerUiHeavy = {
   kind: "ui-heavy",
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var implementerProseHeavy = {
   kind: "prose-heavy",
@@ -1352,7 +1352,7 @@ var fixer = {
 var reviewer = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var routingJudgment = {
   harness: "antigravity",

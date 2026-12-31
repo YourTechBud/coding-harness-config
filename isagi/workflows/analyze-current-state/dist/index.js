@@ -747,7 +747,7 @@ var writer = {
 var reviewer = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var writerJudgment = {
   harness: "antigravity",

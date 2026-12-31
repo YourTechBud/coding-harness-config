@@ -20,7 +20,7 @@ export const implementerUiHeavy = {
   kind: "ui-heavy",
   harness: "claude",
   model: "opus",
-  effort: "medium",
+  effort: "low",
 } satisfies ImplementerProfile;
 
 export const implementerProseHeavy = {

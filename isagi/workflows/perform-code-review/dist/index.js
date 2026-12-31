@@ -165,7 +165,7 @@ var fixer = {
 var reviewer = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var routingJudgment = {
   harness: "antigravity",

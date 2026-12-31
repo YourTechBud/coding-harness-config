@@ -15,7 +15,7 @@ export const writer = {
 export const reviewer = {
   harness: 'claude',
   model: 'opus',
-  effort: 'medium',
+  effort: 'low',
 } satisfies AgentProfile;
 
 export const writerJudgment = {

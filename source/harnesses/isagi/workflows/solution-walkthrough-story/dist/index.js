@@ -1008,7 +1008,7 @@ function g3(e) {
 var curriculumDesigner = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 
 // ../design-curriculum/src/contracts.ts
@@ -2005,12 +2005,12 @@ var deckBuilder = {
 var guide = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var walkthroughPlanner = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 var walkthroughPlanReviewer = {
   harness: "antigravity",
@@ -2030,7 +2030,7 @@ var walkthroughPlanReviewerJudgment = {
 var deckArchitect = {
   harness: "claude",
   model: "opus",
-  effort: "medium"
+  effort: "low"
 };
 
 // src/contracts.ts
