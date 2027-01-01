@@ -86,9 +86,9 @@ type State = {
   readonly failure: Failure | null;
 };
 
-// One phase: a fresh implementer aligns with the planner, implements, reports completion, is reviewed,
-// optionally waits for the human and commits, and is closed. The routing between the implementer and
-// planner exchanges is this graph's policy.
+// One phase: a fresh implementer aligns with the planner, implements, reports completion,
+// optionally waits for the human, is reviewed, commits, and is closed. The routing between the
+// implementer and planner exchanges is this graph's policy.
 export const PhaseGraph = createGraph<State, {}, PhaseParameters, PhaseOutput>({
   key: 'ImplementPhaseWisePlanPhase',
   title: 'Implement a phase',
@@ -191,7 +191,12 @@ export const PhaseGraph = createGraph<State, {}, PhaseParameters, PhaseOutput>({
     }),
 
     awaitHumanApproval: operation<State, State>(async (ctx, state) => {
-      await setWorkflowStatus(ctx, { kind: state.requiresHumanVerification ? 'human-verification' : 'phase-review', phase: state.phase.number, phaseCount: state.phaseCount });
+      await setWorkflowStatus(ctx, {
+        kind: state.requiresHumanVerification ? 'human-verification' : 'phase-review',
+        phase: state.phase.number,
+        phaseCount: state.phaseCount,
+        autoReview: state.options.autoReview,
+      });
       return suspend({ wait: wait.userContinue() });
     }, { title: 'Wait for human approval' }),
 
@@ -243,9 +248,10 @@ export const PhaseGraph = createGraph<State, {}, PhaseParameters, PhaseOutput>({
     }),
     afterAwaitHumanApproval: edge<State, State>({
       from: 'awaitHumanApproval',
-      to: ['commit', 'closeImplementer'],
+      to: ['review', 'commit', 'closeImplementer'],
       choose: (state, event) => {
         if (event.kind !== 'user_continue') throw new Error(`Phase ${state.phase.number} human approval resumed with an unexpected ${event.kind} event.`);
+        if (state.options.autoReview) return { to: 'review' };
         return { to: state.options.autoCommit ? 'commit' : 'closeImplementer' };
       },
     }),
@@ -259,8 +265,8 @@ export const PhaseGraph = createGraph<State, {}, PhaseParameters, PhaseOutput>({
 });
 
 // After an implementer turn: alignment turns without questions move to the completion report; turns
-// that need the planner go to the planner. Completion reports move through review, final approval,
-// and commit, or back to the planner when work remains.
+// that need the planner go to the planner. Completion reports move through optional human approval,
+// review, and commit, or back to the planner when work remains.
 function routeImplementerExchange(state: State): EdgeDecision<GraphUpdate<State>> {
   if (state.failure) return { to: 'failed' };
   const { result } = must(state.implementerExchange, 'implementer exchange');
@@ -277,11 +283,11 @@ function routeImplementerExchange(state: State): EdgeDecision<GraphUpdate<State>
     return { to: 'exchangeWithPlanner', update: { reviewComplete } };
   }
   if (request.checkpoint === 'before-review') {
+    const requiresHumanVerification = result === 'phase-complete-awaiting-human-verification';
+    if (state.options.humanInTheLoop || requiresHumanVerification) return { to: 'awaitHumanApproval', update: { requiresHumanVerification } };
     if (state.options.autoReview) return { to: 'review' };
-    return { to: 'exchangeWithImplementer', update: { request: { kind: 'completion-report', checkpoint: 'after-review', plannerTurn: null } } };
+    return { to: state.options.autoCommit ? 'commit' : 'closeImplementer' };
   }
-  const requiresHumanVerification = result === 'phase-complete-awaiting-human-verification';
-  if (state.options.humanInTheLoop || requiresHumanVerification) return { to: 'awaitHumanApproval', update: { requiresHumanVerification } };
   return { to: state.options.autoCommit ? 'commit' : 'closeImplementer' };
 }
 

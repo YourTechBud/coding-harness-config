@@ -46,7 +46,16 @@ test('commit status describes the post-phase work', () => {
 
 test('required human verification explains the forced checkpoint', () => {
   assert.deepEqual(
-    renderWorkflowStatus({ kind: 'human-verification', phase: 2, phaseCount: 4 }),
+    renderWorkflowStatus({ kind: 'human-verification', phase: 2, phaseCount: 4, autoReview: true }),
+    {
+      kind: 'info',
+      phase: 'phase-human-verification',
+      message:
+        'Phase 2 of 4 is awaiting required human verification. Complete the manual checks described by the implementer, then Continue to run automatic review and finish the phase.',
+    },
+  );
+  assert.deepEqual(
+    renderWorkflowStatus({ kind: 'human-verification', phase: 2, phaseCount: 4, autoReview: false }),
     {
       kind: 'info',
       phase: 'phase-human-verification',

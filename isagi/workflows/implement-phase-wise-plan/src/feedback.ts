@@ -16,8 +16,8 @@ export type WorkflowStatus =
   | { readonly kind: 'implementing'; readonly phase: number; readonly phaseCount: number }
   | { readonly kind: 'severe-flag'; readonly phase: number }
   | { readonly kind: 'completion-check'; readonly phase: number; readonly phaseCount: number; readonly checkpoint: 'before-review' | 'after-review' }
-  | { readonly kind: 'phase-review'; readonly phase: number; readonly phaseCount: number }
-  | { readonly kind: 'human-verification'; readonly phase: number; readonly phaseCount: number }
+  | { readonly kind: 'phase-review'; readonly phase: number; readonly phaseCount: number; readonly autoReview: boolean }
+  | { readonly kind: 'human-verification'; readonly phase: number; readonly phaseCount: number; readonly autoReview: boolean }
   | {
       readonly kind: 'mock-human-completion';
       readonly phase: number;
@@ -93,19 +93,19 @@ export function renderWorkflowStatus(status: WorkflowStatus): WorkflowUiFeedback
       return {
         kind: 'info',
         phase: status.checkpoint === 'before-review' ? 'phase-completeness' : 'phase-final-check',
-        message: `Checking phase ${status.phase} of ${status.phaseCount}: ${status.checkpoint === 'before-review' ? 'remaining implementation work' : 'remaining work and required human verification'}.`,
+        message: `Checking phase ${status.phase} of ${status.phaseCount}: ${status.checkpoint === 'before-review' ? 'remaining work and required human verification' : 'remaining work after review'}.`,
       };
     case 'phase-review':
       return {
         kind: 'info',
         phase: 'phase-review',
-        message: `Phase ${status.phase} of ${status.phaseCount} is ready for approval. Continue to finish the phase.`,
+        message: `Phase ${status.phase} of ${status.phaseCount} is ready for approval. Continue to ${status.autoReview ? 'run automatic review and finish the phase' : 'finish the phase'}.`,
       };
     case 'human-verification':
       return {
         kind: 'info',
         phase: 'phase-human-verification',
-        message: `Phase ${status.phase} of ${status.phaseCount} is awaiting required human verification. Complete the manual checks described by the implementer, then Continue to finish the phase.`,
+        message: `Phase ${status.phase} of ${status.phaseCount} is awaiting required human verification. Complete the manual checks described by the implementer, then Continue to ${status.autoReview ? 'run automatic review and finish the phase' : 'finish the phase'}.`,
       };
     case 'mock-human-completion': {
       const reviewInstruction = status.autoReview

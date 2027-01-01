@@ -13,7 +13,8 @@ import type { PlannerExchanged } from '../src/graphs/context.js';
 import { assertAlignmentBullets, destination, implementer, phaseParameters, workflowHarness } from './fixtures.js';
 
 const graph = PhaseGraph;
-const status = (kind: 'implementer-aligning' | 'implementing' | 'planner-reviewing' | 'human-verification' | 'phase-review') => renderWorkflowStatus({ kind, phase: 2, phaseCount: 4 });
+const status = (kind: 'implementer-aligning' | 'implementing' | 'planner-reviewing') => renderWorkflowStatus({ kind, phase: 2, phaseCount: 4 });
+const approvalStatus = (kind: 'human-verification' | 'phase-review', autoReview: boolean) => renderWorkflowStatus({ kind, phase: 2, phaseCount: 4, autoReview });
 type State = ReturnType<typeof graph.init>;
 type Step = { readonly to: string; readonly state: State };
 
@@ -172,21 +173,49 @@ test('remaining work after review goes through planner, implementation, complete
   assert.equal(implementerTurn(implemented.state, 'phase-complete').to, 'review');
 });
 
-test('a final report waits for the human when required, then commits or skips the commit', async () => {
-  const report = { kind: 'completion-report' as const, checkpoint: 'after-review' as const, plannerTurn: null };
-  assert.equal(implementerTurn(start(), 'phase-complete', 'Done.', report).to, 'commit');
-  assert.equal(implementerTurn(start({ autoCommit: false }), 'phase-complete', 'Done.', report).to, 'closeImplementer');
+test('human verification and human-in-the-loop pause before review, then run review once and finish', async () => {
+  const beforeReview = { kind: 'completion-report' as const, checkpoint: 'before-review' as const, plannerTurn: null };
+  const afterReview = { kind: 'completion-report' as const, checkpoint: 'after-review' as const, plannerTurn: null };
 
-  const verification = implementerTurn(start(), 'phase-complete-awaiting-human-verification', 'Verify the UI.', report);
-  assert.equal(verification.to, 'awaitHumanApproval');
+  // Without autoReview or human pause, before-review finishes directly.
+  assert.equal(implementerTurn(start(), 'phase-complete', 'Done.', beforeReview).to, 'commit');
+  assert.equal(implementerTurn(start({ autoCommit: false }), 'phase-complete', 'Done.', beforeReview).to, 'closeImplementer');
+
+  // With autoReview and no human pause, before-review goes straight to review.
+  assert.equal(implementerTurn(start({ autoReview: true }), 'phase-complete', 'Done.', beforeReview).to, 'review');
+
+  // Required human verification pauses before review, then runs review when autoReview is enabled.
   const harness = workflowHarness();
-  const approved = await visit(graph, 'awaitHumanApproval', harness.ctx, verification.state, { kind: 'user_continue' });
-  assert.deepEqual(harness.feedback[0], status('human-verification'));
-  assert.equal(approved.to, 'commit');
+  const verificationWithReview = implementerTurn(start({ autoReview: true }), 'phase-complete-awaiting-human-verification', 'Verify the UI.', beforeReview);
+  assert.equal(verificationWithReview.to, 'awaitHumanApproval');
+  const afterVerifyWithReview = await visit(graph, 'awaitHumanApproval', harness.ctx, verificationWithReview.state, { kind: 'user_continue' });
+  assert.deepEqual(harness.feedback[0], approvalStatus('human-verification', true));
+  assert.equal(afterVerifyWithReview.to, 'review');
 
-  const reviewed = implementerTurn(start({ humanInTheLoop: true, autoCommit: false }), 'phase-complete', 'Done.', report);
-  assert.equal((await visit(graph, 'awaitHumanApproval', harness.ctx, reviewed.state, { kind: 'user_continue' })).to, 'closeImplementer');
-  assert.deepEqual(harness.feedback[1], status('phase-review'));
+  // Human-in-the-loop also pauses before review, then runs review once and finishes without pausing again.
+  const hitlWithReview = implementerTurn(start({ autoReview: true, humanInTheLoop: true }), 'phase-complete', 'Done.', beforeReview);
+  assert.equal(hitlWithReview.to, 'awaitHumanApproval');
+  const afterHitlWithReview = await visit(graph, 'awaitHumanApproval', harness.ctx, hitlWithReview.state, { kind: 'user_continue' });
+  assert.deepEqual(harness.feedback[1], approvalStatus('phase-review', true));
+  assert.equal(afterHitlWithReview.to, 'review');
+  assert.equal(implementerTurn(start({ autoReview: true, humanInTheLoop: true }), 'phase-complete', 'Done.', afterReview).to, 'commit');
+
+  // Without autoReview, human verification and human-in-the-loop continue straight to commit or close.
+  const verificationNoReview = implementerTurn(start({ autoReview: false }), 'phase-complete-awaiting-human-verification', 'Verify the UI.', beforeReview);
+  assert.equal(verificationNoReview.to, 'awaitHumanApproval');
+  const afterVerifyNoReview = await visit(graph, 'awaitHumanApproval', harness.ctx, verificationNoReview.state, { kind: 'user_continue' });
+  assert.deepEqual(harness.feedback[2], approvalStatus('human-verification', false));
+  assert.equal(afterVerifyNoReview.to, 'commit');
+
+  const hitlNoReview = implementerTurn(start({ autoReview: false, humanInTheLoop: true, autoCommit: false }), 'phase-complete', 'Done.', beforeReview);
+  assert.equal(hitlNoReview.to, 'awaitHumanApproval');
+  const afterHitlNoReview = await visit(graph, 'awaitHumanApproval', harness.ctx, hitlNoReview.state, { kind: 'user_continue' });
+  assert.deepEqual(harness.feedback[3], approvalStatus('phase-review', false));
+  assert.equal(afterHitlNoReview.to, 'closeImplementer');
+
+  // After review, completion commits or closes directly.
+  assert.equal(implementerTurn(start({ autoReview: true }), 'phase-complete', 'Done.', afterReview).to, 'commit');
+  assert.equal(implementerTurn(start({ autoReview: true, autoCommit: false }), 'phase-complete', 'Done.', afterReview).to, 'closeImplementer');
 });
 
 test('the phase closes its implementer while preserving the planner session', async () => {
